@@ -2,7 +2,7 @@ MOCK_PROPERTIES = [
     {
         'id': 1,
         'location': [30.0444, 31.2357],
-        'type': 'buy',
+        'listing_type': 'buy',
         'price': '12,500,000 EGP',
         'imageUrl': 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&q=80&w=800',
         'title': 'Luxury Villa in New Cairo',
@@ -13,7 +13,7 @@ MOCK_PROPERTIES = [
     {
         'id': 2,
         'location': [30.0626, 31.2497],
-        'type': 'rent',
+        'listing_type': 'rent',
         'price': '45,000 EGP / Month',
         'imageUrl': 'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&q=80&w=800',
         'title': 'Modern Apartment in Zamalek',
@@ -24,7 +24,7 @@ MOCK_PROPERTIES = [
     {
         'id': 3,
         'location': [30.0131, 31.2089],
-        'type': 'buy',
+        'listing_type': 'buy',
         'price': '8,200,000 EGP',
         'imageUrl': 'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&q=80&w=800',
         'title': 'Family House in Maadi Sarayat',
@@ -35,7 +35,7 @@ MOCK_PROPERTIES = [
     {
         'id': 4,
         'location': [30.0911, 31.3236],
-        'type': 'rent',
+        'listing_type': 'rent',
         'price': '25,000 EGP / Month',
         'imageUrl': 'https://images.unsplash.com/photo-1568605114967-8130f3a36994?auto=format&fit=crop&q=80&w=800',
         'title': 'Stylish Studio in Heliopolis',
@@ -46,7 +46,7 @@ MOCK_PROPERTIES = [
     {
         'id': 5,
         'location': [30.0298, 31.4478],
-        'type': 'buy',
+        'listing_type': 'buy',
         'price': '15,000,000 EGP',
         'imageUrl': 'https://images.unsplash.com/photo-1600047509807-ba8f99d2cdde?auto=format&fit=crop&q=80&w=800',
         'title': 'Contemporary Duplex in 5th Settlement',
@@ -57,7 +57,7 @@ MOCK_PROPERTIES = [
     {
         'id': 6,
         'location': [29.9723, 31.1308],
-        'type': 'buy',
+        'listing_type': 'buy',
         'price': '6,500,000 EGP',
         'imageUrl': 'https://images.unsplash.com/photo-1582407947304-fd86f028f716?auto=format&fit=crop&q=80&w=800',
         'title': 'Penthouse with Pyramid View',
@@ -68,7 +68,7 @@ MOCK_PROPERTIES = [
     {
         'id': 7,
         'location': [30.1219, 31.3992],
-        'type': 'rent',
+        'listing_type': 'rent',
         'price': '18,000 EGP / Month',
         'imageUrl': 'https://images.unsplash.com/photo-1570129477492-45c003edd2be?auto=format&fit=crop&q=80&w=800',
         'title': 'Cozy Townhouse in El Shorouk',
@@ -79,7 +79,7 @@ MOCK_PROPERTIES = [
     {
         'id': 8,
         'location': [30.0511, 31.3656],
-        'type': 'buy',
+        'listing_type': 'buy',
         'price': '4,800,000 EGP',
         'imageUrl': 'https://images.unsplash.com/photo-1493809842364-78817add7ffb?auto=format&fit=crop&q=80&w=800',
         'title': 'Spacious Apartment in Nasr City',

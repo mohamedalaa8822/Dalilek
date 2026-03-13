@@ -1,36 +1,165 @@
-from flask import Flask, render_template, request, redirect, url_for, session, jsonify
+import os
+from flask import Flask, render_template, request, redirect, url_for, session, jsonify, flash
+from flask_login import LoginManager, login_user, logout_user, login_required, current_user
+from models import db, User, Property
 from data import MOCK_PROPERTIES
 
 app = Flask(__name__)
 app.secret_key = 'super-secret-key'  # Replace with a real secret key in production
+app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///realestate.db'
+app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
+
+db.init_app(app)
+login_manager = LoginManager()
+login_manager.login_view = 'login'
+login_manager.init_app(app)
+
+@login_manager.user_loader
+def load_user(user_id):
+    return User.query.get(int(user_id))
 
 @app.route('/')
 def map_view():
-    return render_template('map.html', properties=MOCK_PROPERTIES)
+    # Only show approved properties on the map
+    db_properties = Property.query.filter_by(status='approved').all()
+    if not db_properties:
+        # If no approved properties in DB, use mock data but filter it for demonstration if needed
+        # For now, let's just show all mock properties if DB is empty to keep UI populated
+        properties = MOCK_PROPERTIES 
+    else:
+        properties = [p.to_dict() for p in db_properties]
+    return render_template('map.html', properties=properties)
 
 @app.route('/login', methods=['GET', 'POST'])
 def login():
+    if current_user.is_authenticated:
+        return redirect(url_for('map_view'))
+        
     if request.method == 'POST':
-        # Simple auth logic for mock purposes
         email = request.form.get('email')
-        if email == 'admin@example.com' or email == 'admin':
-            session['user'] = {'email': email, 'role': 'admin'}
-            return redirect(url_for('admin_dashboard'))
+        password = request.form.get('password')
+        user = User.query.filter_by(email=email).first()
+        
+        if user and user.check_password(password):
+            login_user(user)
+            next_page = request.args.get('next')
+            if user.role == 'admin':
+                return redirect(next_page or url_for('admin_dashboard'))
+            return redirect(next_page or url_for('map_view'))
         else:
-            session['user'] = {'email': email, 'role': 'user'}
-            return redirect(url_for('map_view'))
+            flash('Invalid email or password')
+            
     return render_template('auth.html')
 
+@app.route('/signup', methods=['GET', 'POST'])
+def signup():
+    if request.method == 'POST':
+        full_name = request.form.get('full_name')
+        email = request.form.get('email')
+        password = request.form.get('password')
+        
+        if User.query.filter_by(email=email).first():
+            flash('Email already exists')
+            return redirect(url_for('signup'))
+            
+        new_user = User(full_name=full_name, email=email)
+        new_user.set_password(password)
+        db.session.add(new_user)
+        db.session.commit()
+        
+        login_user(new_user)
+        return redirect(url_for('map_view'))
+        
+    return render_template('auth.html', signup=True)
+
 @app.route('/admin')
+@login_required
 def admin_dashboard():
-    if 'user' not in session or session['user'].get('role') != 'admin':
-        return redirect(url_for('login'))
-    return render_template('admin.html', user=session['user'])
+    if current_user.role != 'admin':
+        return redirect(url_for('map_view'))
+    pending_properties = Property.query.filter_by(status='pending').order_by(Property.created_at.desc()).all()
+    return render_template('admin.html', user=current_user, pending_properties=pending_properties)
+
+@app.route('/submit-property', methods=['POST'])
+@login_required
+def submit_property():
+    title = request.form.get('title')
+    price = request.form.get('price')
+    location_str = request.form.get('location') # Expected "lat, lng"
+    listing_type = request.form.get('listing_type')
+    bedrooms = request.form.get('bedrooms')
+    bathrooms = request.form.get('bathrooms')
+    area = request.form.get('area')
+    image_url = request.form.get('image_url')
+    description = request.form.get('description')
+    
+    lat, lng = 0.0, 0.0
+    if location_str:
+        try:
+            lat, lng = map(float, location_str.split(','))
+        except ValueError:
+            pass
+
+    new_property = Property(
+        title=title,
+        price=price,
+        location=location_str,
+        listing_type=listing_type,
+        bedrooms=int(bedrooms) if bedrooms else None,
+        bathrooms=int(bathrooms) if bathrooms else None,
+        area=area,
+        image_url=image_url,
+        description=description,
+        lat=lat,
+        lng=lng,
+        owner_id=current_user.id,
+        status='pending'
+    )
+    
+    db.session.add(new_property)
+    db.session.commit()
+    flash('Property submitted successfully! Waiting for admin approval.')
+    return redirect(url_for('map_view'))
+
+@app.route('/admin/approve/<int:property_id>', methods=['POST'])
+@login_required
+def approve_property(property_id):
+    if current_user.role != 'admin':
+        return jsonify({'error': 'Unauthorized'}), 403
+    
+    prop = Property.query.get_or_404(property_id)
+    prop.status = 'approved'
+    db.session.commit()
+    flash(f'Property "{prop.title}" approved.')
+    return redirect(url_for('admin_dashboard'))
+
+@app.route('/admin/reject/<int:property_id>', methods=['POST'])
+@login_required
+def reject_property(property_id):
+    if current_user.role != 'admin':
+        return jsonify({'error': 'Unauthorized'}), 403
+    
+    prop = Property.query.get_or_404(property_id)
+    prop.status = 'rejected'
+    db.session.commit()
+    flash(f'Property "{prop.title}" rejected.')
+    return redirect(url_for('admin_dashboard'))
 
 @app.route('/logout')
+@login_required
 def logout():
-    session.pop('user', None)
+    logout_user()
     return redirect(url_for('login'))
+
+# Initialize the database and create tables
+with app.app_context():
+    db.create_all()
+    # Create an admin user if not exists
+    if not User.query.filter_by(email='admin@example.com').first():
+        admin = User(full_name='Admin User', email='admin@example.com', role='admin')
+        admin.set_password('admin123')
+        db.session.add(admin)
+        db.session.commit()
 
 if __name__ == '__main__':
     app.run(debug=True, port=5000)
