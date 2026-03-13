@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
-import RealEstateAdmin from '../start.js';
-import AuthModals from '../added.js';
-import MapPage from './components/MapPage.jsx';
+import RealEstateAdmin from './pages/AdminDashboard.jsx';
+import AuthModals from './pages/AuthPage.jsx';
+import MapPage from './pages/MapPage.jsx';
 
 export default function App() {
   const [user, setUser] = useState(null);
