@@ -77,8 +77,29 @@ def signup():
 def admin_dashboard():
     if current_user.role != 'admin':
         return redirect(url_for('map_view'))
+    
+    # Stats
+    total_users = User.query.count()
+    total_listings = Property.query.filter_by(status='approved').count()
+    pending_count = Property.query.filter_by(status='pending').count()
+    
+    # Users for management
+    users = User.query.all()
+    
+    # Pending properties
     pending_properties = Property.query.filter_by(status='pending').order_by(Property.created_at.desc()).all()
-    return render_template('admin.html', user=current_user, pending_properties=pending_properties)
+    
+    # Recent activity (last 10 approved/rejected)
+    activities = Property.query.filter(Property.status.in_(['approved', 'rejected'])).order_by(Property.created_at.desc()).limit(10).all()
+    
+    return render_template('admin.html', 
+                           user=current_user, 
+                           pending_properties=pending_properties,
+                           total_users=total_users,
+                           total_listings=total_listings,
+                           pending_count=pending_count,
+                           users=users,
+                           activities=activities)
 
 @app.route('/submit-property', methods=['POST'])
 @login_required
@@ -92,11 +113,12 @@ def submit_property():
     area = request.form.get('area')
     image_url = request.form.get('image_url')
     description = request.form.get('description')
+    contact_email = request.form.get('contact_email') or current_user.email
     
     lat, lng = 0.0, 0.0
     if location_str:
         try:
-            lat, lng = map(float, location_str.split(','))
+            lat, lng = map(float, [x.strip() for x in location_str.split(',')])
         except ValueError:
             pass
 
@@ -110,6 +132,7 @@ def submit_property():
         area=area,
         image_url=image_url,
         description=description,
+        contact_email=contact_email,
         lat=lat,
         lng=lng,
         owner_id=current_user.id,
@@ -154,6 +177,21 @@ def logout():
 # Initialize the database and create tables
 with app.app_context():
     db.create_all()
+    
+    # Simple migration logic to ensure contact_email exists (for existing databases)
+    try:
+        from sqlalchemy import text
+        # Use inspection or raw SQL to check for column
+        with db.engine.connect() as conn:
+            # SQLite specific check
+            result = conn.execute(text("PRAGMA table_info(property)"))
+            columns = [row[1] for row in result]
+            if 'contact_email' not in columns:
+                conn.execute(text("ALTER TABLE property ADD COLUMN contact_email VARCHAR(120)"))
+                conn.commit()
+    except Exception as e:
+        print(f"Migration notice: {e}")
+
     # Create an admin user if not exists
     if not User.query.filter_by(email='admin@example.com').first():
         admin = User(full_name='Admin User', email='admin@example.com', role='admin')

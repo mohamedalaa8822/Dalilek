@@ -32,10 +32,12 @@
 
         <div class="mt-auto pt-6 border-t border-slate-800 flex items-center justify-between px-2 text-white">
             <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-full bg-slate-700 flex items-center justify-center text-xs">MA</div>
+                <div class="w-10 h-10 rounded-full bg-slate-700 flex items-center justify-center text-xs">
+                    {{ user.full_name[:2].upper() }}
+                </div>
                 <div>
-                    <p class="text-sm font-medium text-white">Mohamed</p>
-                    <p class="text-[10px] text-slate-500 uppercase tracking-wider">General Supervisor</p>
+                    <p class="text-sm font-medium text-white">{{ user.full_name }}</p>
+                    <p class="text-[10px] text-slate-500 uppercase tracking-wider">{{ user.role }}</p>
                 </div>
             </div>
             <a href="/logout" class="text-slate-500 cursor-pointer hover:text-red-400">
@@ -67,31 +69,31 @@
                 <div class="p-6 rounded-2xl border bg-[#111827] border-slate-800">
                     <div class="flex justify-between items-start mb-4">
                         <h3 class="text-sm font-medium text-slate-400">Total Users</h3>
-                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-green-500/10 text-green-400">↑ 12%</span>
+                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-green-500/10 text-green-400">↑ Live</span>
                     </div>
-                    <h2 class="text-2xl font-bold text-white">24,592</h2>
+                    <h2 class="text-2xl font-bold text-white">{{ total_users }}</h2>
                 </div>
                 <div class="p-6 rounded-2xl border bg-[#111827] border-slate-800">
                     <div class="flex justify-between items-start mb-4">
                         <h3 class="text-sm font-medium text-slate-400">Total Listings</h3>
-                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-green-500/10 text-green-400">↑ 5.4%</span>
+                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-green-500/10 text-green-400">↑ Approved</span>
                     </div>
-                    <h2 class="text-2xl font-bold text-white">8,140</h2>
+                    <h2 class="text-2xl font-bold text-white">{{ total_listings }}</h2>
                 </div>
                 <div class="p-6 rounded-2xl border bg-[#111827] border-slate-800">
                     <div class="flex justify-between items-start mb-4">
                         <h3 class="text-sm font-medium text-slate-400">Pending Approvals</h3>
-                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-green-500/10 text-green-400">↑ High</span>
+                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-400">Action Req</span>
                     </div>
-                    <h2 class="text-2xl font-bold text-white">142</h2>
+                    <h2 class="text-2xl font-bold text-white">{{ pending_count }}</h2>
                 </div>
                 <div class="p-6 rounded-2xl border bg-blue-600 border-blue-500">
                     <div class="flex justify-between items-start mb-4">
                         <h3 class="text-sm font-medium text-blue-100">Monthly Revenue</h3>
-                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-400 text-white">↑ 8.2%</span>
+                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-400 text-white">Estimated</span>
                     </div>
                     <h2 class="text-2xl font-bold text-white">SAR 1.2M</h2>
-                    <p class="text-[10px] text-blue-200 mt-1">Current month</p>
+                    <p class="text-[10px] text-blue-200 mt-1">Mock Revenue Data</p>
                 </div>
             </div>
 
@@ -142,17 +144,19 @@
                     <h3 class="text-white font-semibold">Recent Activities</h3>
                     <button class="text-xs text-blue-400 font-medium">View all log</button>
                 </div>
-                {% for i in range(3) %}
+                {% for act in activities %}
                 <div class="flex items-center gap-4 p-4 bg-[#111827]/50 border border-slate-800/50 rounded-xl">
-                    <div class="w-10 h-10 rounded-full bg-slate-800 flex items-center justify-center text-blue-400">
-                        <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+                    <div class="w-10 h-10 rounded-full bg-slate-800 flex items-center justify-center {{ 'text-emerald-400' if act.status == 'approved' else 'text-red-400' }}">
+                        <i data-lucide="{{ 'check-circle-2' if act.status == 'approved' else 'x-circle' }}" class="w-5 h-5"></i>
                     </div>
                     <div class="flex-1">
-                        <p class="text-sm text-white">Listing <span class="text-blue-400">#RE-9921</span> was approved by Admin</p>
-                        <p class="text-[10px] text-slate-500">Luxury Modern Villa • Riyadh</p>
+                        <p class="text-sm text-white">Listing <span class="text-blue-400">#RE-{{ act.id }}</span> was {{ act.status }}</p>
+                        <p class="text-[10px] text-slate-500">{{ act.title }} • {{ act.lat }}, {{ act.lng }}</p>
                     </div>
-                    <span class="text-[10px] text-slate-500">2 min ago</span>
+                    <span class="text-[10px] text-slate-500">{{ act.created_at.strftime('%H:%M') }}</span>
                 </div>
+                {% else %}
+                <p class="text-sm text-slate-500 italic px-4">No recent activity.</p>
                 {% endfor %}
             </div>
         </div>
@@ -185,27 +189,29 @@
                     </tr>
                 </thead>
                 <tbody class="space-y-4">
-                    {% for name, email, role, status, date in [('Saad Abdulrahman', 'saad.abdul@example.com', 'Owner', 'Verified', 'Oct 25, 2023'), ('Layla Mohammed', 'layla.m@example.com', 'Buyer', 'Pending', 'Nov 02, 2023'), ('Fahad Khaled', 'fahad.k@daleelak.com', 'Admin', 'Verified', 'Sep 15, 2023')] %}
+                    {% for u in users %}
                     <tr class="bg-[#111827] border border-slate-800 rounded-xl overflow-hidden">
                         <td class="py-4 px-4 rounded-l-xl">
                             <div class="flex items-center gap-3">
-                                <div class="w-9 h-9 rounded-full bg-slate-700"></div>
+                                <div class="w-9 h-9 rounded-full bg-slate-700 flex items-center justify-center text-[10px] font-bold">
+                                    {{ u.full_name[:2].upper() }}
+                                </div>
                                 <div>
-                                    <p class="text-sm font-bold text-white">{{ name }}</p>
-                                    <p class="text-[10px] text-slate-500">{{ email }}</p>
+                                    <p class="text-sm font-bold text-white">{{ u.full_name }}</p>
+                                    <p class="text-[10px] text-slate-500">{{ u.email }}</p>
                                 </div>
                             </div>
                         </td>
                         <td>
-                            <span class="text-[10px] px-2 py-1 rounded bg-slate-800 text-slate-300 font-bold uppercase">{{ role }}</span>
+                            <span class="text-[10px] px-2 py-1 rounded bg-slate-800 text-slate-300 font-bold uppercase">{{ u.role }}</span>
                         </td>
                         <td>
                             <div class="flex items-center gap-1.5">
-                                <div class="w-1.5 h-1.5 rounded-full {{ 'bg-green-500' if status == 'Verified' else 'bg-amber-500' }}"></div>
-                                <span class="text-xs text-white">{{ status }}</span>
+                                <div class="w-1.5 h-1.5 rounded-full bg-green-500"></div>
+                                <span class="text-xs text-white">Active</span>
                             </div>
                         </td>
-                        <td class="text-xs text-slate-400 font-medium text-white">{{ date }}</td>
+                        <td class="text-xs text-slate-400 font-medium text-white">Joined</td>
                         <td class="text-right px-4 rounded-r-xl">
                             <button class="text-slate-500 hover:text-white"><i data-lucide="more-horizontal" class="w-5 h-5"></i></button>
                         </td>

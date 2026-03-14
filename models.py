@@ -31,6 +31,7 @@ class Property(db.Model):
     lat = db.Column(db.Float)
     lng = db.Column(db.Float)
     owner_id = db.Column(db.Integer, db.ForeignKey('user.id'))
+    contact_email = db.Column(db.String(120))
     status = db.Column(db.String(20), default='pending') # 'pending', 'approved', 'rejected'
     created_at = db.Column(db.DateTime, default=db.func.current_timestamp())
 
@@ -46,6 +47,7 @@ class Property(db.Model):
             'area': self.area,
             'imageUrl': self.image_url,
             'description': self.description,
+            'contactEmail': self.contact_email or (User.query.get(self.owner_id).email if self.owner_id else None),
             'lat': self.lat,
             'lng': self.lng,
             'status': self.status
