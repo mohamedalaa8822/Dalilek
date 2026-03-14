@@ -34,6 +34,7 @@ class Property(db.Model):
     contact_email = db.Column(db.String(120))
     status = db.Column(db.String(20), default='pending') # 'pending', 'approved', 'rejected'
     created_at = db.Column(db.DateTime, default=db.func.current_timestamp())
+    images = db.relationship('PropertyImage', backref='property', lazy=True, cascade="all, delete-orphan")
 
     def to_dict(self):
         return {
@@ -46,9 +47,15 @@ class Property(db.Model):
             'bathrooms': self.bathrooms,
             'area': self.area,
             'imageUrl': self.image_url,
+            'images': [img.image_url for img in self.images],
             'description': self.description,
-            'contactEmail': self.contact_email or (User.query.get(self.owner_id).email if self.owner_id else None),
+            'contactEmail': self.contact_email or (db.session.get(User, self.owner_id).email if self.owner_id and db.session.get(User, self.owner_id) else None),
             'lat': self.lat,
             'lng': self.lng,
             'status': self.status
         }
+
+class PropertyImage(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    property_id = db.Column(db.Integer, db.ForeignKey('property.id'), nullable=False)
+    image_url = db.Column(db.String(500), nullable=False)

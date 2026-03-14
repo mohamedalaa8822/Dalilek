@@ -1,7 +1,7 @@
 import os
 from flask import Flask, render_template, request, redirect, url_for, session, jsonify, flash
 from flask_login import LoginManager, login_user, logout_user, login_required, current_user
-from models import db, User, Property
+from models import db, User, Property, PropertyImage
 from data import MOCK_PROPERTIES
 
 app = Flask(__name__)
@@ -111,7 +111,7 @@ def submit_property():
     bedrooms = request.form.get('bedrooms')
     bathrooms = request.form.get('bathrooms')
     area = request.form.get('area')
-    image_url = request.form.get('image_url')
+    image_urls = request.form.getlist('image_url')
     description = request.form.get('description')
     contact_email = request.form.get('contact_email') or current_user.email
     
@@ -130,7 +130,7 @@ def submit_property():
         bedrooms=int(bedrooms) if bedrooms else None,
         bathrooms=int(bathrooms) if bathrooms else None,
         area=area,
-        image_url=image_url,
+        image_url=image_urls[0] if image_urls else None,
         description=description,
         contact_email=contact_email,
         lat=lat,
@@ -140,6 +140,13 @@ def submit_property():
     )
     
     db.session.add(new_property)
+    db.session.flush() # Get the property ID
+
+    for url in image_urls:
+        if url.strip():
+            new_image = PropertyImage(property_id=new_property.id, image_url=url.strip())
+            db.session.add(new_image)
+
     db.session.commit()
     flash('Property submitted successfully! Waiting for admin approval.')
     return redirect(url_for('map_view'))
@@ -191,6 +198,15 @@ with app.app_context():
                 conn.commit()
     except Exception as e:
         print(f"Migration notice: {e}")
+
+    # Ensure PropertyImage table exists
+    try:
+        from models import PropertyImage
+        # In a real app we'd use Flask-Migrate, but here we can just create_all
+        # or use raw SQL like above. create_all should handle it if not exists.
+        db.create_all()
+    except Exception as e:
+        print(f"PropertyImage table creation notice: {e}")
 
     # Create an admin user if not exists
     if not User.query.filter_by(email='admin@example.com').first():
