@@ -33,7 +33,7 @@ def test_multi_image():
             listing_type="buy",
             owner_id=admin.id,
             image_url=image_urls[0],
-            status="approved" # Auto-approve for testing
+            status="pending" # Keep pending for admin verification
         )
         db.session.add(new_prop)
         db.session.flush()
