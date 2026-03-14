@@ -1,13 +1,25 @@
 import os
 from flask import Flask, render_template, request, redirect, url_for, session, jsonify, flash
 from flask_login import LoginManager, login_user, logout_user, login_required, current_user
+from werkzeug.utils import secure_filename
+from dotenv import load_dotenv
 from models import db, User, Property, PropertyImage
 from data import MOCK_PROPERTIES
 
+load_dotenv()
+
 app = Flask(__name__)
-app.secret_key = 'super-secret-key'  # Replace with a real secret key in production
-app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///realestate.db'
+app.secret_key = os.getenv('SECRET_KEY', 'super-secret-key')
+app.config['SQLALCHEMY_DATABASE_URI'] = os.getenv('DATABASE_URL', 'sqlite:///realestate.db')
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
+app.config['UPLOAD_FOLDER'] = os.getenv('UPLOAD_FOLDER', 'static/uploads')
+app.config['MAX_CONTENT_LENGTH'] = int(os.getenv('MAX_CONTENT_LENGTH', 16 * 1024 * 1024))
+
+ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'gif'}
+
+def allowed_file(filename):
+    return '.' in filename and \
+           filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
 
 db.init_app(app)
 login_manager = LoginManager()
@@ -111,7 +123,6 @@ def submit_property():
     bedrooms = request.form.get('bedrooms')
     bathrooms = request.form.get('bathrooms')
     area = request.form.get('area')
-    image_urls = request.form.getlist('image_url')
     description = request.form.get('description')
     contact_email = request.form.get('contact_email') or current_user.email
     
@@ -122,6 +133,21 @@ def submit_property():
         except ValueError:
             pass
 
+    # Handle file uploads
+    uploaded_files = request.files.getlist('images')
+    image_paths = []
+    
+    for file in uploaded_files:
+        if file and allowed_file(file.filename):
+            filename = secure_filename(file.filename)
+            # Add timestamp to prevent name collisions
+            import time
+            filename = f"{int(time.time())}_{filename}"
+            file_path = os.path.join(app.config['UPLOAD_FOLDER'], filename)
+            file.save(file_path)
+            # URL path for the web
+            image_paths.append(f"/static/uploads/{filename}")
+
     new_property = Property(
         title=title,
         price=price,
@@ -130,7 +156,7 @@ def submit_property():
         bedrooms=int(bedrooms) if bedrooms else None,
         bathrooms=int(bathrooms) if bathrooms else None,
         area=area,
-        image_url=image_urls[0] if image_urls else None,
+        image_url=image_paths[0] if image_paths else None,
         description=description,
         contact_email=contact_email,
         lat=lat,
@@ -142,10 +168,9 @@ def submit_property():
     db.session.add(new_property)
     db.session.flush() # Get the property ID
 
-    for url in image_urls:
-        if url.strip():
-            new_image = PropertyImage(property_id=new_property.id, image_url=url.strip())
-            db.session.add(new_image)
+    for path in image_paths:
+        new_image = PropertyImage(property_id=new_property.id, image_url=path)
+        db.session.add(new_image)
 
     db.session.commit()
     flash('Property submitted successfully! Waiting for admin approval.')
