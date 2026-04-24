@@ -1,0 +1,370 @@
+{% extends 'base.html' %}
+
+{% block title %}About Us - Dalilak{% endblock %}
+
+{% block extra_head %}
+<style>
+    .glass-card {
+        background: var(--card-bg);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        border: 1px solid var(--border-primary);
+        transition: all 0.3s ease;
+    }
+
+    .glass-card:hover {
+        background: var(--nav-bg);
+        border-color: rgba(59, 130, 246, 0.5);
+        transform: translateY(-5px);
+    }
+
+    .hero-gradient {
+        background: radial-gradient(circle at top, rgba(37, 99, 235, 0.1) 0%, transparent 70%);
+    }
+
+    .text-gradient {
+        background: linear-gradient(to bottom right, var(--text-primary) 30%, var(--text-secondary) 100%);
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+
+    .blue-gradient-text {
+        background: linear-gradient(to right, #3b82f6, #60a5fa);
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="min-h-screen bg-[var(--bg-primary)] text-[var(--text-primary)] selection:bg-blue-500/30">
+    <!-- Navbar (Simplified from Home) -->
+    <nav
+        class="fixed top-8 left-1/2 -translate-x-1/2 w-[98%] max-w-[1440px] h-16 bg-[var(--nav-bg)] backdrop-blur-xl border border-[var(--border-primary)] rounded-2xl flex items-center justify-between px-6 z-[100] shadow-2xl">
+        <a href="/" class="flex items-center gap-3">
+            <img src="/static/logo.png" alt="Dalilak Logo"
+                class="w-10 h-10 object-contain transition-transform hover:scale-105 rounded-xl overflow-hidden">
+                <span data-i18n="nav-logo" class="text-[var(--text-primary)] font-bold text-lg tracking-tight">دليلك</span>
+        </a>
+        <div
+            class="hidden md:flex items-center bg-slate-900/10 dark:bg-slate-900/40 p-1 rounded-xl border border-[var(--border-primary)]">
+            <a href="/" data-i18n="nav-home"
+                class="px-5 py-2 text-[var(--text-secondary)] hover:text-[var(--text-primary)] text-sm font-bold transition-all">Home</a>
+            <a href="/about" data-i18n="nav-about"
+                class="px-5 py-2 bg-blue-600 text-white text-sm font-bold rounded-lg shadow-lg shadow-blue-900/40 transition-all">About
+                Us</a>
+            <a href="/map" data-i18n="nav-map"
+                class="px-5 py-2 text-[var(--text-secondary)] hover:text-[var(--text-primary)] text-sm font-bold transition-all">Map</a>
+        </div>
+        <div class="flex items-center gap-2">
+            <div onclick="toggleLanguage()"
+                class="flex items-center gap-2 bg-slate-800/10 dark:bg-slate-800/40 border border-[var(--border-primary)] rounded-lg px-3 py-1.5 hover:bg-slate-800/20 dark:hover:bg-slate-800/60 transition-colors cursor-pointer group">
+                <i data-lucide="globe"
+                    class="w-4 h-4 text-[var(--text-secondary)] group-hover:text-blue-400 transition-colors"></i>
+                <span data-lang-name class="text-xs font-bold text-[var(--text-secondary)]">English</span>
+            </div>
+            
+            <a href="/" data-i18n="nav-back-search"
+                class="px-4 py-2 bg-slate-800/10 dark:bg-slate-800/40 border border-[var(--border-primary)] rounded-lg text-xs font-bold text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-slate-800/20 dark:hover:bg-slate-800/60 transition-all">
+                Back to Search
+            </a>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section class="relative pt-48 pb-32 px-6 hero-gradient overflow-hidden">
+        <div class="max-w-7xl mx-auto text-center relative z-10">
+            <div
+                class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-blue-500/10 border border-blue-500/20 mb-8 animate-fade-in">
+                <span class="w-1.5 h-1.5 bg-blue-500 rounded-full animate-pulse"></span>
+                <span class="text-[10px] font-black uppercase tracking-widest text-blue-400" data-i18n="about-hero-tag">The Future of Real
+                    Estate</span>
+            </div>
+            <h1 class="text-5xl md:text-7xl font-black mb-8 leading-[1.1] animate-slide-up">
+                <span class="text-gradient" data-i18n="about-hero-title-1">Redefining Property Search</span><br>
+                <span class="blue-gradient-text" data-i18n="about-hero-title-2">With Intelligence & Transparency</span>
+            </h1>
+            <p
+                class="max-w-2xl mx-auto text-lg md:text-xl text-[var(--text-secondary)] font-medium leading-relaxed mb-12 animate-slide-up [animation-delay:100ms]"
+                data-i18n="about-hero-desc">
+                Dalilak is your premier gateway to a smarter real estate future. We combine data precision with
+                technological power to empower you to make informed decisions.
+            </p>
+            <div
+                class="flex flex-col sm:flex-row items-center justify-center gap-4 animate-slide-up [animation-delay:200ms]">
+                <a href="/map"
+                    class="w-full sm:w-auto px-8 py-4 bg-blue-600 hover:bg-blue-700 text-white font-black rounded-2xl shadow-xl shadow-blue-900/20 transition-all flex items-center justify-center gap-2">
+                    <span data-i18n="about-hero-btn-discover">Discover More</span>
+                    <i data-lucide="arrow-right" class="w-5 h-5"></i>
+                </a>
+                <button
+                    class="w-full sm:w-auto px-8 py-4 bg-white/20 dark:bg-slate-900/60 border border-[var(--border-primary)] text-[var(--text-primary)] font-bold rounded-2xl hover:bg-white/30 dark:hover:bg-slate-800 transition-all"
+                    data-i18n="about-hero-btn-contact">
+                    Contact Us
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Core Identity Section -->
+    <section class="py-24 px-6 border-t border-[var(--border-primary)]">
+        <div class="max-w-7xl mx-auto">
+            <div class="text-center mb-20">
+                <h2 class="text-4xl font-black text-[var(--text-primary)] mb-6" data-i18n="about-core-title">Our Core Identity</h2>
+                <p class="text-[var(--text-secondary)] max-w-xl mx-auto font-medium" data-i18n="about-core-subtitle">We aren't just building a platform;
+                    we are building a bridge of trust connecting you to your future home.</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <!-- Mission -->
+                <div class="glass-card p-10 rounded-[32px]">
+                    <div
+                        class="w-14 h-14 bg-blue-600/10 rounded-2xl flex items-center justify-center text-blue-500 mb-8 border border-blue-500/20">
+                        <i data-lucide="target" class="w-7 h-7"></i>
+                    </div>
+                    <h3 class="text-2xl font-black text-[var(--text-primary)] mb-4" data-i18n="about-mission-title">Our Mission</h3>
+                    <p class="text-[var(--text-secondary)] leading-relaxed font-medium" data-i18n="about-mission-desc">
+                        To provide a transparent and reliable property search experience for everyone, backed by the
+                        latest mapping technologies and data to reduce effort and time.
+                    </p>
+                </div>
+
+                <!-- Vision -->
+                <div class="glass-card p-10 rounded-[32px]">
+                    <div
+                        class="w-14 h-14 bg-emerald-600/10 rounded-2xl flex items-center justify-center text-emerald-500 mb-8 border border-emerald-500/20">
+                        <i data-lucide="eye" class="w-7 h-7"></i>
+                    </div>
+                    <h3 class="text-2xl font-black text-[var(--text-primary)] mb-4" data-i18n="about-vision-title">Our Vision</h3>
+                    <p class="text-[var(--text-secondary)] leading-relaxed font-medium" data-i18n="about-vision-desc">
+                        To be the number one and most trusted real estate reference in the region, where technological
+                        innovation meets real market needs.
+                    </p>
+                </div>
+
+                <!-- Values -->
+                <div class="glass-card p-10 rounded-[32px]">
+                    <div
+                        class="w-14 h-14 bg-purple-600/10 rounded-2xl flex items-center justify-center text-purple-500 mb-8 border border-purple-500/20">
+                        <i data-lucide="gem" class="w-7 h-7"></i>
+                    </div>
+                    <h3 class="text-2xl font-black text-[var(--text-primary)] mb-4" data-i18n="about-values-title">Our Values</h3>
+                    <p class="text-[var(--text-secondary)] leading-relaxed font-medium" data-i18n="about-values-desc">
+                        Credibility is our foundation, innovation is our engine, and the client is our focus. We always
+                        strive for excellence in every detail of our services.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Technology Section -->
+    <section class="py-24 px-6 border-t border-[var(--border-primary)] bg-slate-950/5 dark:bg-slate-950/30">
+        <div class="max-w-7xl mx-auto">
+            <div class="flex flex-col md:flex-row items-end justify-between mb-16 gap-8">
+                <div class="max-w-2xl">
+                    <h2 class="text-4xl font-black text-[var(--text-primary)] mb-6" data-i18n="about-tech-title">Technology That Sets Us Apart</h2>
+                    <p class="text-[var(--text-secondary)] font-medium" data-i18n="about-tech-subtitle">We use state-of-the-art technology to make the
+                        property search journey easier and more enjoyable.</p>
+                </div>
+                <button
+                    class="px-6 py-3 bg-[var(--card-bg)] border border-[var(--border-primary)] text-xs font-bold text-[var(--text-secondary)] rounded-xl hover:text-[var(--text-primary)] transition-all uppercase tracking-widest"
+                    data-i18n="about-tech-btn">
+                    Explore All Features
+                </button>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <!-- Map Discovery -->
+                <div class="group relative aspect-[16/9] rounded-[40px] overflow-hidden">
+                    <img src="https://images.unsplash.com/photo-1526778545894-dd8163493e4a?auto=format&fit=crop&q=80&w=1200"
+                        alt="Map Discovery"
+                        class="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-110">
+                    <div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/40 to-transparent"></div>
+                    <div class="absolute inset-0 p-10 flex flex-col justify-end">
+                        <div
+                            class="w-12 h-12 bg-white/10 backdrop-blur-md rounded-2xl flex items-center justify-center text-white mb-6 border border-white/20">
+                            <i data-lucide="map" class="w-6 h-6"></i>
+                        </div>
+                        <h3 class="text-3xl font-black text-white mb-4" data-i18n="about-tech-map-title">Map-Based Discovery</h3>
+                        <p class="text-slate-300 font-medium" data-i18n="about-tech-map-desc">Browse properties based on their precise geographic
+                            location, and explore surrounding services like schools and hospitals.</p>
+                    </div>
+                </div>
+
+                <!-- Virtual Tours -->
+                <div class="group relative aspect-[16/9] rounded-[40px] overflow-hidden">
+                    <img src="https://images.unsplash.com/photo-1542744094-24638eff58bb?auto=format&fit=crop&q=80&w=1200"
+                        alt="VR Tours"
+                        class="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-110">
+                    <div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/40 to-transparent"></div>
+                    <div class="absolute inset-0 p-10 flex flex-col justify-end">
+                        <div
+                            class="w-12 h-12 bg-white/10 backdrop-blur-md rounded-2xl flex items-center justify-center text-white mb-6 border border-white/20">
+                            <i data-lucide="layout" class="w-6 h-6"></i>
+                        </div>
+                        <h3 class="text-3xl font-black text-white mb-4" data-i18n="about-tech-vr-title">360 Virtual Tours</h3>
+                        <p class="text-slate-300 font-medium" data-i18n="about-tech-vr-desc">Save time and effort by touring properties as if you were
+                            there, through virtual reality technology and 3D imaging.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Team Section -->
+    <section class="py-24 px-6 border-t border-[var(--border-primary)]">
+        <div class="max-w-7xl mx-auto">
+            <div class="text-center mb-20">
+                <h2 class="text-4xl font-black text-[var(--text-primary)] mb-6" data-i18n="about-team-title">Our Team</h2>
+                <p class="text-[var(--text-secondary)] max-w-xl mx-auto font-medium" data-i18n="about-team-subtitle">Passionate minds working behind the
+                    scenes to build the best experience for you.</p>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-8">
+                {% set team = [
+                ('mohamed houssen', 'Founder & CEO', 'person1.jpeg'),
+                ('mohamed mostafa', 'Product Manager', 'person2.jpeg'),
+                ('youssef shaaban', 'Frontend Architect', 'person3.jpeg'),
+                ('mohamed alaa', 'UX Designer', 'person4.jpeg'),
+                ('Mohmed Saber', 'Marketing Head', 'person5.jpeg'),
+                ('Youssef Emad', 'AI Specialist', 'person6.jpeg'),
+                ('abdullah Gmal', 'Technical Lead', 'person7.jpeg'),
+                ('anaam Mahmoud', 'Business Analyst', 'person8.jpeg'),
+                ('jana Mohamed', 'Data Scientist', ''),
+                ('retag Eslam', 'Backend Engineer', ''),
+                ('alyaa Ahmed', 'Business Analyst', '')
+                ] %}
+
+                {% for name, role, img in team %}
+                <div class="flex flex-col items-center group">
+                    <div
+                        class="w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center mb-6 transition-all group-hover:scale-110 group-hover:border-blue-500/50 group-hover:shadow-[0_0_30px_rgba(59,130,246,0.2)] overflow-hidden">
+                        {% if img %}
+                        <img src="/static/{{ img }}" alt="{{ name }}" class="w-full h-full object-cover">
+                        {% else %}
+                        <i data-lucide="user"
+                            class="w-10 h-10 text-[var(--text-secondary)] group-hover:text-blue-400 transition-colors"></i>
+                        {% endif %}
+                    </div>
+                    <h4 class="text-sm font-black text-[var(--text-primary)] text-center capitalize mb-1">{{ name }}
+                    </h4>
+                    <span class="text-[10px] font-bold text-[var(--text-secondary)] uppercase tracking-widest">{{ role
+                        }}</span>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="py-20 px-6 border-t border-[var(--border-primary)] bg-[var(--bg-primary)] dark:bg-slate-950">
+        <div class="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-4 gap-12 mb-20">
+            <div class="col-span-1 md:col-span-1">
+                <a href="/" class="flex items-center gap-3 mb-8">
+                    <img src="/static/logo.png" alt="Dalilak Logo"
+                        class="w-10 h-10 object-contain rounded-xl overflow-hidden">
+                    <span data-i18n="nav-logo" class="text-2xl font-black text-[var(--text-primary)]">دليلك</span>
+                </a>
+                <p class="text-[var(--text-secondary)] font-medium leading-relaxed mb-8" data-i18n="footer-desc">
+                    Your comprehensive real estate platform, helping you find your perfect home using the latest
+                    technologies and localized data.
+                </p>
+                <div class="flex gap-4">
+                    <div
+                        class="w-10 h-10 rounded-xl bg-[var(--card-bg)] border border-[var(--border-primary)] flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-slate-700 transition-all cursor-pointer">
+                        <i class="fa-brands fa-linkedin-in text-sm"></i>
+                    </div>
+                    <div
+                        class="w-10 h-10 rounded-xl bg-[var(--card-bg)] border border-[var(--border-primary)] flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-slate-700 transition-all cursor-pointer">
+                        <i class="fa-brands fa-twitter text-sm"></i>
+                    </div>
+                    <div
+                        class="w-10 h-10 rounded-xl bg-[var(--card-bg)] border border-[var(--border-primary)] flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-slate-700 transition-all cursor-pointer">
+                        <i class="fa-brands fa-instagram text-sm"></i>
+                    </div>
+                </div>
+            </div>
+
+            <div>
+                <h4 class="text-[var(--text-primary)] font-black mb-8 text-sm uppercase tracking-widest" data-i18n="footer-company">Company</h4>
+                <ul class="space-y-4">
+                    <li><a href="/about"
+                            class="text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-all font-medium" data-i18n="nav-about">About
+                            Us</a></li>
+                    <li><a href="#"
+                            class="text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-all font-medium" data-i18n="footer-careers">Careers</a>
+                    </li>
+                    <li><a href="#"
+                            class="text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-all font-medium" data-i18n="footer-blog">Blog</a>
+                    </li>
+                    <li><a href="#"
+                            class="text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-all font-medium" data-i18n="footer-terms">Terms
+                            & Conditions</a></li>
+                </ul>
+            </div>
+
+            <div>
+                <h4 class="text-[var(--text-primary)] font-black mb-8 text-sm uppercase tracking-widest" data-i18n="footer-support">Support</h4>
+                <ul class="space-y-4">
+                    <li><a href="#"
+                            class="text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-all font-medium" data-i18n="footer-help">Help
+                            Center</a></li>
+                    <li><a href="#"
+                            class="text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-all font-medium" data-i18n="footer-contact">Contact
+                            Us</a></li>
+                    <li><a href="#"
+                            class="text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-all font-medium" data-i18n="footer-faqs">FAQs</a>
+                    </li>
+                    <li><a href="#"
+                            class="text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-all font-medium" data-i18n="footer-privacy">Privacy
+                            Policy</a></li>
+                </ul>
+            </div>
+
+            <div>
+                <h4 class="text-[var(--text-primary)] font-black mb-8 text-sm uppercase tracking-widest" data-i18n="footer-contact">Contact Us</h4>
+                <ul class="space-y-6">
+                    <li class="flex items-start gap-4">
+                        <div
+                            class="w-10 h-10 rounded-xl bg-blue-600/10 border border-blue-500/20 flex items-center justify-center text-blue-500 shrink-0">
+                            <i data-lucide="map-pin" class="w-5 h-5"></i>
+                        </div>
+                        <span class="text-[var(--text-secondary)] font-medium" data-i18n="footer-location">El Shorouk Academy</span>
+                    </li>
+                    <li class="flex items-start gap-4">
+                        <div
+                            class="w-10 h-10 rounded-xl bg-emerald-600/10 border border-emerald-500/20 flex items-center justify-center text-emerald-500 shrink-0">
+                            <i data-lucide="mail" class="w-5 h-5"></i>
+                        </div>
+                        <span class="text-[var(--text-secondary)] font-medium">contact@dalilak.com</span>
+                    </li>
+                    <li class="flex items-start gap-4">
+                        <div
+                            class="w-10 h-10 rounded-xl bg-purple-600/10 border border-purple-500/20 flex items-center justify-center text-purple-500 shrink-0">
+                            <i data-lucide="phone" class="w-5 h-5"></i>
+                        </div>
+                        <span class="text-[var(--text-secondary)] font-medium">01100223341</span>
+                    </li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="max-w-7xl mx-auto pt-10 border-t border-slate-900 flex flex-col md:flex-row justify-between items-center gap-6">
+            <p data-i18n="footer-rights" class="text-slate-600 text-sm font-medium">© 2026 Dalilak. All rights reserved.</p>
+            <div class="flex gap-8">
+                <a href="#" class="text-xs font-bold text-slate-600 hover:text-slate-400 transition-all" data-i18n="footer-privacy-link">Privacy</a>
+                <a href="#" class="text-xs font-bold text-slate-600 hover:text-slate-400 transition-all" data-i18n="footer-terms-link">Terms</a>
+            </div>
+        </div>
+    </footer>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    // Lucide icons are initialized in base.html
+</script>
+{% endblock %}

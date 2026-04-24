@@ -1,15 +1,17 @@
 {% extends 'base.html' %}
 
-{% block title %}Admin Dashboard - Real Estate{% endblock %}
+{% block title %}Admin Dashboard - دليلك{% endblock %}
 
 {% block content %}
-<div class="flex h-screen bg-[#020617] text-slate-200 overflow-hidden font-sans">
+<div class="flex h-screen bg-[var(--bg-primary)] text-[var(--text-primary)] overflow-hidden font-sans transition-colors duration-300">
     <!-- Sidebar -->
-    <aside class="w-64 bg-[#0B1120] border-r border-slate-800 flex flex-col h-screen p-4">
-        <div class="flex items-center gap-2 px-2 mb-10">
-            <div class="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center font-bold text-white">RE</div>
-            <span class="text-xl font-semibold text-white">Real Estate</span>
-        </div>
+    <aside class="w-64 bg-[var(--nav-bg)] border-r border-[var(--border-primary)] flex flex-col h-screen p-4">
+        <a href="/" class="flex items-center gap-2 px-2 mb-10">
+            <div class="logo-bright-effect">
+                <img src="/static/logo.png" alt="Dalilak Logo" class="w-8 h-8 object-contain rounded-lg overflow-hidden">
+            </div>
+            <span class="text-xl font-bold text-[var(--text-primary)] tracking-tight">دليلك</span>
+        </a>
 
         <nav class="flex-1 space-y-2">
             {% set nav_items = [
@@ -21,7 +23,7 @@
             {% for id, icon in nav_items %}
             <button
                 onclick="setActiveTab('{{ id }}')"
-                class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all {{ 'bg-blue-600 text-white shadow-lg shadow-blue-900/20' if id == 'Dashboard' else 'text-slate-400 hover:bg-slate-800/50 hover:text-white' }}"
+                class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all {{ 'bg-blue-600 text-white shadow-lg shadow-blue-900/20' if id == 'Dashboard' else 'text-[var(--text-secondary)] hover:bg-slate-800/10 dark:hover:bg-slate-800/50 hover:text-[var(--text-primary)]' }}"
                 data-tab="{{ id }}"
             >
                 <i data-lucide="{{ icon }}" class="w-5 h-5"></i>
@@ -30,18 +32,19 @@
             {% endfor %}
         </nav>
 
-        <div class="mt-auto pt-6 border-t border-slate-800 flex items-center justify-between px-2 text-white">
+        <div class="mt-auto pt-6 border-t border-[var(--border-primary)] flex items-center justify-between px-2 text-[var(--text-primary)]">
             <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-full bg-slate-700 flex items-center justify-center text-xs">
+                <div class="w-10 h-10 rounded-full bg-slate-800/10 dark:bg-slate-700 flex items-center justify-center text-xs">
                     {{ user.full_name[:2].upper() }}
                 </div>
                 <div>
-                    <p class="text-sm font-medium text-white">{{ user.full_name }}</p>
-                    <p class="text-[10px] text-slate-500 uppercase tracking-wider">{{ user.role }}</p>
+                    <p class="text-sm font-medium text-[var(--text-primary)]">{{ user.full_name }}</p>
+                    <p class="text-[10px] text-[var(--text-secondary)] uppercase tracking-wider">{{ user.role }}</p>
                 </div>
             </div>
-            <a href="/logout" class="text-slate-500 cursor-pointer hover:text-red-400">
-                <i data-lucide="log-out" class="w-[18px] h-[18px]"></i>
+            <a href="/logout" class="flex items-center gap-2 text-[var(--text-secondary)] cursor-pointer hover:text-red-500 font-medium text-xs transition-colors">
+                <i data-lucide="log-out" class="w-4 h-4"></i>
+                <span>Logout</span>
             </a>
         </div>
     </aside>
@@ -49,63 +52,74 @@
     <!-- Main Content -->
     <main class="flex-1 overflow-y-auto scrollbar-hide">
         <!-- Top Header -->
-        <header class="h-16 border-b border-slate-800/50 flex items-center justify-between px-8 bg-[#020617]/50 backdrop-blur-md sticky top-0 z-10">
-            <div class="flex items-center gap-2 text-sm font-medium text-slate-400">
+        <header class="h-16 border-b border-[var(--border-primary)] flex items-center justify-between px-8 bg-[var(--bg-primary-opaque)] backdrop-blur-md sticky top-0 z-10">
+            <div class="flex items-center gap-2 text-sm font-medium text-[var(--text-secondary)]">
                 <span>Real Estate</span>
-                <span class="text-slate-600">/</span>
-                <span id="breadcrumb-tab" class="text-white">Dashboard</span>
+                <span class="text-[var(--text-secondary)]">/</span>
+                <span id="breadcrumb-tab" class="text-[var(--text-primary)]">Dashboard</span>
             </div>
             <div class="flex items-center gap-4">
-                <button class="bg-blue-600 text-white px-4 py-2 rounded-lg text-xs font-bold shadow-lg shadow-blue-600/20">
-                    Share prototype
-                </button>
+                <!-- Share prototype button removed -->
             </div>
         </header>
+
+        <!-- Flash Messages -->
+        <div class="px-8 mt-4">
+            {% with messages = get_flashed_messages() %}
+              {% if messages %}
+                {% for message in messages %}
+                  <div class="bg-blue-500/10 border border-blue-500/50 text-blue-400 text-xs p-3 rounded-xl mb-4 text-center animate-in slide-in-from-top-4 duration-300">
+                    {{ message }}
+                  </div>
+                {% endfor %}
+              {% endif %}
+            {% endwith %}
+        </div>
 
         <!-- Dashboard View -->
         <div id="Dashboard-view" class="tab-view p-8 space-y-8 animate-in fade-in duration-500">
             <div class="grid grid-cols-4 gap-6">
                 <!-- Stats Cards -->
-                <div class="p-6 rounded-2xl border bg-[#111827] border-slate-800">
+                <div class="p-6 rounded-2xl border bg-[var(--nav-bg)] border-[var(--border-primary)] shadow-sm">
                     <div class="flex justify-between items-start mb-4">
-                        <h3 class="text-sm font-medium text-slate-400">Total Users</h3>
-                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-green-500/10 text-green-400">↑ Live</span>
+                        <h3 class="text-sm font-medium text-[var(--text-secondary)]">Total Users</h3>
+                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-green-500/10 text-green-500">↑ Live</span>
                     </div>
-                    <h2 class="text-2xl font-bold text-white">{{ total_users }}</h2>
+                    <h2 class="text-2xl font-bold text-[var(--text-primary)]">{{ total_users }}</h2>
                 </div>
-                <div class="p-6 rounded-2xl border bg-[#111827] border-slate-800">
+                <div class="p-6 rounded-2xl border bg-[var(--nav-bg)] border-[var(--border-primary)] shadow-sm">
                     <div class="flex justify-between items-start mb-4">
-                        <h3 class="text-sm font-medium text-slate-400">Total Listings</h3>
-                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-green-500/10 text-green-400">↑ Approved</span>
+                        <h3 class="text-sm font-medium text-[var(--text-secondary)]">Total Listings</h3>
+                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-green-500/10 text-green-500">↑ Approved</span>
                     </div>
-                    <h2 class="text-2xl font-bold text-white">{{ total_listings }}</h2>
+                    <h2 class="text-2xl font-bold text-[var(--text-primary)]">{{ total_listings }}</h2>
                 </div>
-                <div class="p-6 rounded-2xl border bg-[#111827] border-slate-800">
+                <div class="p-6 rounded-2xl border bg-[var(--nav-bg)] border-[var(--border-primary)] shadow-sm">
                     <div class="flex justify-between items-start mb-4">
-                        <h3 class="text-sm font-medium text-slate-400">Pending Approvals</h3>
-                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-400">Action Req</span>
+                        <h3 class="text-sm font-medium text-[var(--text-secondary)]">Pending Approvals</h3>
+                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-500">Action Req</span>
                     </div>
-                    <h2 class="text-2xl font-bold text-white">{{ pending_count }}</h2>
+                    <h2 class="text-2xl font-bold text-[var(--text-primary)]">{{ pending_count }}</h2>
                 </div>
-                <div class="p-6 rounded-2xl border bg-blue-600 border-blue-500">
+                <div class="p-6 rounded-2xl border bg-blue-600 border-blue-500 shadow-xl shadow-blue-500/20">
                     <div class="flex justify-between items-start mb-4">
                         <h3 class="text-sm font-medium text-blue-100">Monthly Revenue</h3>
                         <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-400 text-white">Estimated</span>
                     </div>
                     <h2 class="text-2xl font-bold text-white">SAR 1.2M</h2>
-                    <p class="text-[10px] text-blue-200 mt-1">Mock Revenue Data</p>
+                    <p class="text-[10px] text-blue-100/70 mt-1">Mock Revenue Data</p>
                 </div>
             </div>
 
             <div class="grid grid-cols-3 gap-6">
                 <!-- Chart Placeholder -->
-                <div class="col-span-2 bg-[#111827] border border-slate-800 rounded-2xl p-6">
+                <div class="col-span-2 bg-[var(--nav-bg)] border border-[var(--border-primary)] rounded-2xl p-6 shadow-sm">
                     <div class="flex justify-between items-center mb-8">
                         <div>
-                            <h3 class="text-white font-semibold">Listing Growth</h3>
-                            <p class="text-xs text-slate-500">Number of new property listings over time</p>
+                            <h3 class="text-[var(--text-primary)] font-semibold">Listing Growth</h3>
+                            <p class="text-xs text-[var(--text-secondary)]">Number of new property listings over time</p>
                         </div>
-                        <select class="bg-slate-800 border-none text-xs text-white rounded-lg px-3 py-1.5 focus:ring-0">
+                        <select class="bg-slate-800/10 dark:bg-slate-800 border-none text-xs text-[var(--text-primary)] rounded-lg px-3 py-1.5 focus:ring-0">
                             <option>Last 6 Months</option>
                         </select>
                     </div>
@@ -121,17 +135,17 @@
                     </div>
                 </div>
 
-                <div class="bg-[#111827] border border-slate-800 rounded-2xl p-6">
-                    <h3 class="text-white font-semibold mb-1">Property Types</h3>
-                    <p class="text-xs text-slate-500 mb-8">Distribution by category</p>
+                <div class="bg-[var(--nav-bg)] border border-[var(--border-primary)] rounded-2xl p-6 shadow-sm">
+                    <h3 class="text-[var(--text-primary)] font-semibold mb-1">Property Types</h3>
+                    <p class="text-xs text-[var(--text-secondary)] mb-8">Distribution by category</p>
                     <div class="space-y-4">
                         {% for label, val, col in [('Apartments', '45%', 'bg-blue-500'), ('Villas', '30%', 'bg-blue-400'), ('Lands', '15%', 'bg-blue-300'), ('Commercial', '10%', 'bg-blue-200')] %}
                         <div class="flex items-center justify-between">
                             <div class="flex items-center gap-2">
                                 <div class="w-2 h-2 rounded-full {{ col }}"></div>
-                                <span class="text-xs text-slate-400">{{ label }}</span>
+                                <span class="text-xs text-[var(--text-secondary)]">{{ label }}</span>
                             </div>
-                            <span class="text-xs font-bold text-white">{{ val }}</span>
+                            <span class="text-xs font-bold text-[var(--text-primary)]">{{ val }}</span>
                         </div>
                         {% endfor %}
                     </div>
@@ -141,22 +155,22 @@
             <!-- Recent Activity -->
             <div class="space-y-4">
                 <div class="flex justify-between items-center">
-                    <h3 class="text-white font-semibold">Recent Activities</h3>
-                    <button class="text-xs text-blue-400 font-medium">View all log</button>
+                    <h3 class="text-[var(--text-primary)] font-semibold">Recent Activities</h3>
+                    <button class="text-xs text-blue-600 dark:text-blue-400 font-medium">View all log</button>
                 </div>
                 {% for act in activities %}
-                <div class="flex items-center gap-4 p-4 bg-[#111827]/50 border border-slate-800/50 rounded-xl">
-                    <div class="w-10 h-10 rounded-full bg-slate-800 flex items-center justify-center {{ 'text-emerald-400' if act.status == 'approved' else 'text-red-400' }}">
+                <div class="flex items-center gap-4 p-4 bg-[var(--nav-bg)] border border-[var(--border-primary)] rounded-xl shadow-sm">
+                    <div class="w-10 h-10 rounded-full bg-slate-800/10 dark:bg-slate-800 flex items-center justify-center {{ 'text-emerald-500' if act.status == 'approved' else 'text-red-500' }}">
                         <i data-lucide="{{ 'check-circle-2' if act.status == 'approved' else 'x-circle' }}" class="w-5 h-5"></i>
                     </div>
                     <div class="flex-1">
-                        <p class="text-sm text-white">Listing <span class="text-blue-400">#RE-{{ act.id }}</span> was {{ act.status }}</p>
-                        <p class="text-[10px] text-slate-500">{{ act.title }} • {{ act.lat }}, {{ act.lng }}</p>
+                        <p class="text-sm text-[var(--text-primary)]">Listing <span class="text-blue-600 dark:text-blue-400">#RE-{{ act.id }}</span> was {{ act.status }}</p>
+                        <p class="text-[10px] text-[var(--text-secondary)]">{{ act.title }} • {{ act.lat }}, {{ act.lng }}</p>
                     </div>
-                    <span class="text-[10px] text-slate-500">{{ act.created_at.strftime('%H:%M') if act.created_at else 'Just now' }}</span>
+                    <span class="text-[10px] text-[var(--text-secondary)]">{{ act.created_at.strftime('%H:%M') if act.created_at else 'Just now' }}</span>
                 </div>
                 {% else %}
-                <p class="text-sm text-slate-500 italic px-4">No recent activity.</p>
+                <p class="text-sm text-[var(--text-secondary)] italic px-4">No recent activity.</p>
                 {% endfor %}
             </div>
         </div>
@@ -165,22 +179,22 @@
         <div id="User-Management-view" class="tab-view hidden p-8">
             <div class="flex justify-between items-end mb-8">
                 <div>
-                    <h2 class="text-2xl font-bold text-white">All Registered Users</h2>
-                    <p class="text-slate-400 text-sm">Manage user roles, statuses and accounts</p>
+                    <h2 class="text-2xl font-bold text-[var(--text-primary)]">All Registered Users</h2>
+                    <p class="text-[var(--text-secondary)] text-sm">Manage user roles, statuses and accounts</p>
                 </div>
                 <div class="flex gap-3">
-                    <div class="relative text-white">
-                        <i data-lucide="search" class="absolute left-3 top-2.5 text-slate-500 w-4 h-4"></i>
-                        <input class="bg-[#111827] border border-slate-800 rounded-lg pl-10 pr-4 py-2 text-sm text-white focus:ring-1 focus:ring-blue-500" placeholder="Filter by Name">
+                    <div class="relative text-[var(--text-primary)]">
+                        <i data-lucide="search" class="absolute left-3 top-2.5 text-[var(--text-secondary)] w-4 h-4"></i>
+                        <input class="bg-[var(--nav-bg)] border border-[var(--border-primary)] rounded-lg pl-10 pr-4 py-2 text-sm text-[var(--text-primary)] focus:ring-1 focus:ring-blue-500" placeholder="Filter by Name">
                     </div>
-                    <button class="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2">
+                    <button class="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 hover:bg-blue-700 transition-colors">
                         <i data-lucide="plus" class="w-4 h-4"></i> Add User
                     </button>
                 </div>
             </div>
             <table class="w-full text-left border-separate border-spacing-y-3">
                 <thead>
-                    <tr class="text-slate-500 text-[10px] uppercase tracking-widest px-4">
+                    <tr class="text-[var(--text-secondary)] text-[10px] uppercase tracking-widest px-4">
                         <th class="pb-2 font-semibold px-4">User</th>
                         <th class="pb-2 font-semibold">Role</th>
                         <th class="pb-2 font-semibold">Status</th>
@@ -190,30 +204,30 @@
                 </thead>
                 <tbody class="space-y-4">
                     {% for u in users %}
-                    <tr class="bg-[#111827] border border-slate-800 rounded-xl overflow-hidden">
+                    <tr class="bg-[var(--nav-bg)] border border-[var(--border-primary)] rounded-xl overflow-hidden shadow-sm">
                         <td class="py-4 px-4 rounded-l-xl">
                             <div class="flex items-center gap-3">
-                                <div class="w-9 h-9 rounded-full bg-slate-700 flex items-center justify-center text-[10px] font-bold">
+                                <div class="w-9 h-9 rounded-full bg-slate-800/10 dark:bg-slate-700 flex items-center justify-center text-[10px] font-bold">
                                     {{ u.full_name[:2].upper() }}
                                 </div>
                                 <div>
-                                    <p class="text-sm font-bold text-white">{{ u.full_name }}</p>
-                                    <p class="text-[10px] text-slate-500">{{ u.email }}</p>
+                                    <p class="text-sm font-bold text-[var(--text-primary)]">{{ u.full_name }}</p>
+                                    <p class="text-[10px] text-[var(--text-secondary)]">{{ u.email }}</p>
                                 </div>
                             </div>
                         </td>
                         <td>
-                            <span class="text-[10px] px-2 py-1 rounded bg-slate-800 text-slate-300 font-bold uppercase">{{ u.role }}</span>
+                            <span class="text-[10px] px-2 py-1 rounded bg-slate-800/10 dark:bg-slate-800 text-[var(--text-secondary)] font-bold uppercase">{{ u.role }}</span>
                         </td>
                         <td>
                             <div class="flex items-center gap-1.5">
                                 <div class="w-1.5 h-1.5 rounded-full bg-green-500"></div>
-                                <span class="text-xs text-white">Active</span>
+                                <span class="text-xs text-[var(--text-primary)]">Active</span>
                             </div>
                         </td>
-                        <td class="text-xs text-slate-400 font-medium text-white">Joined</td>
+                        <td class="text-xs text-[var(--text-secondary)] font-medium">Joined</td>
                         <td class="text-right px-4 rounded-r-xl">
-                            <button class="text-slate-500 hover:text-white"><i data-lucide="more-horizontal" class="w-5 h-5"></i></button>
+                            <button class="text-[var(--text-secondary)] hover:text-[var(--text-primary)]"><i data-lucide="more-horizontal" class="w-5 h-5"></i></button>
                         </td>
                     </tr>
                     {% endfor %}
@@ -234,9 +248,9 @@
                     </button>
                 </div>
 
-                <div class="bg-[#111827] border border-slate-800 rounded-2xl overflow-hidden">
+                <div class="bg-[var(--nav-bg)] border border-[var(--border-primary)] rounded-2xl overflow-hidden shadow-sm">
                     <table class="w-full text-left">
-                        <thead class="bg-[#111827] border-b border-slate-800">
+                        <thead class="bg-[var(--nav-bg)] border-b border-[var(--border-primary)]">
                             <tr class="text-slate-500 text-xs font-semibold">
                                 <th class="py-4 px-6 font-medium">Property</th>
                                 <th class="py-4 px-6 font-medium">Location</th>
@@ -245,9 +259,9 @@
                                 <th class="py-4 px-6 font-medium">Actions</th>
                             </tr>
                         </thead>
-                        <tbody class="divide-y divide-slate-800/50">
+                        <tbody class="divide-y border-[var(--border-primary)]/50">
                             {% for prop in pending_properties %}
-                            <tr class="hover:bg-slate-800/20 transition-colors">
+                            <tr class="hover:bg-slate-800/5 dark:hover:bg-slate-800/20 transition-colors">
                                 <td class="py-4 px-6 flex items-center gap-4">
                                     <div 
                                         class="w-12 h-12 rounded-xl bg-slate-800 shrink-0 overflow-hidden cursor-pointer group relative"
@@ -264,18 +278,18 @@
                                         {% endif %}
                                     </div>
                                     <div>
-                                        <p class="text-sm font-bold text-white">{{ prop.title }}</p>
-                                        <p class="text-xs text-slate-500 mt-0.5">ID: #RE-{{ prop.id }}</p>
+                                        <p class="text-sm font-bold text-[var(--text-primary)]">{{ prop.title }}</p>
+                                        <p class="text-xs text-[var(--text-secondary)] mt-0.5">ID: #RE-{{ prop.id }}</p>
                                     </div>
                                 </td>
                                 <td class="py-4 px-6">
-                                    <p class="text-sm text-slate-300 w-32">{{ prop.lat }}, {{ prop.lng }}</p>
+                                    <p class="text-sm text-[var(--text-secondary)] w-32">{{ prop.lat }}, {{ prop.lng }}</p>
                                 </td>
                                 <td class="py-4 px-6">
                                     <p class="text-sm font-bold text-blue-500 w-24">{{ prop.price }}</p>
                                 </td>
                                 <td class="py-4 px-6">
-                                    <p class="text-sm text-slate-400 text-white">{{ prop.created_at.strftime('%Y-%m-%d') if prop.created_at else 'N/A' }}</p>
+                                    <p class="text-sm text-[var(--text-secondary)]">{{ prop.created_at.strftime('%Y-%m-%d') if prop.created_at else 'N/A' }}</p>
                                 </td>
                                 <td class="py-4 px-6">
                                     <div class="flex gap-2">
@@ -285,7 +299,7 @@
                                             </button>
                                         </form>
                                         <form action="{{ url_for('reject_property', property_id=prop.id) }}" method="POST">
-                                            <button type="submit" class="bg-[#1E293B] hover:bg-slate-700 text-red-400 px-4 py-1.5 rounded-full text-xs font-semibold transition-colors">
+                                            <button type="submit" class="bg-slate-800/10 dark:bg-[#1E293B] hover:bg-slate-800/20 dark:hover:bg-slate-700 text-red-600 dark:text-red-400 px-4 py-1.5 rounded-full text-xs font-semibold transition-colors">
                                                 Reject
                                             </button>
                                         </form>
@@ -294,7 +308,7 @@
                             </tr>
                             {% else %}
                             <tr>
-                                <td colspan="5" class="py-10 text-center text-slate-500 text-sm italic">
+                                <td colspan="5" class="py-10 text-center text-[var(--text-secondary)] text-sm italic">
                                     No pending submissions found.
                                 </td>
                             </tr>
@@ -307,24 +321,130 @@
 
         <!-- Identity Verification View -->
         <div id="Identity-Verification-view" class="tab-view hidden p-8 h-[calc(100vh-4rem)] flex gap-6 animate-in fade-in duration-500">
-             <!-- Simplified Identity Verification for Demo -->
-             <div class="flex-1 bg-[#111827] border border-slate-800 rounded-2xl flex flex-col overflow-hidden">
-                <div class="p-8 border-b border-slate-800 flex justify-between items-start">
-                    <div class="flex gap-5">
-                        <div class="w-20 h-20 rounded-2xl bg-[#D4A373] overflow-hidden"></div>
-                        <div class="flex flex-col justify-center">
-                            <h2 class="text-2xl font-bold text-white mb-1">Mohamed alaa</h2>
-                            <p class="text-sm text-slate-400 mb-2">User ID: #88291</p>
-                            <div class="flex items-center gap-1.5 text-xs font-medium text-emerald-500">
-                                <i data-lucide="check-circle-2" class="w-4 h-4"></i> Email Verified • Oct 2023
+            <!-- Verification List (Left) -->
+            <div class="w-[380px] flex flex-col gap-4 overflow-y-auto scrollbar-hide">
+                <div class="flex items-center justify-between mb-2">
+                    <h2 class="text-xl font-bold text-[var(--text-primary)]">Verification Requests</h2>
+                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-400">
+                        {{ pending_verifications|length }} Pending
+                    </span>
+                </div>
+
+                {% for v_user in pending_verifications %}
+                <div 
+                    onclick="selectVerification({{ v_user.id }})"
+                    class="verification-card p-4 rounded-2xl bg-[var(--nav-bg)] border border-[var(--border-primary)] cursor-pointer transition-all hover:border-blue-500/50 group {{ 'active border-blue-600 ring-1 ring-blue-600 shadow-lg shadow-blue-900/20' if loop.first else '' }}"
+                    data-user-id="{{ v_user.id }}"
+                >
+                    <div class="flex gap-4">
+                        <div class="w-12 h-12 rounded-xl bg-slate-800/10 dark:bg-slate-800 flex items-center justify-center text-sm font-bold text-[var(--text-secondary)] group-hover:text-[var(--text-primary)] transition-colors">
+                            {{ v_user.full_name[:2].upper() }}
+                        </div>
+                        <div class="flex-1">
+                            <div class="flex justify-between items-start mb-1">
+                                <h3 class="text-sm font-bold text-[var(--text-primary)] group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">{{ v_user.full_name }}</h3>
+                                <span class="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-600 dark:text-amber-500">Pending</span>
                             </div>
+                            <p class="text-[10px] text-[var(--text-secondary)]">{{ v_user.id_type }} • Submitted {{ v_user.verification_submitted_at.strftime('%H:%M') if v_user.verification_submitted_at else 'N/A' }}</p>
+                            <p class="text-[10px] text-[var(--text-secondary)] mt-2 font-medium">{{ v_user.verification_submitted_at.strftime('%b %d, %Y') if v_user.verification_submitted_at else 'N/A' }}</p>
                         </div>
                     </div>
                 </div>
-                <div class="p-8 flex-1 overflow-y-auto">
-                    <p class="text-slate-400">Detailed verification view...</p>
+                {% else %}
+                <div class="p-8 text-center text-[var(--text-secondary)] italic bg-[var(--nav-bg)] border border-[var(--border-primary)] rounded-2xl shadow-sm">
+                    No pending verification requests.
                 </div>
-             </div>
+                {% endfor %}
+            </div>
+
+            <!-- Verification Details (Right) -->
+            <div class="flex-1 bg-[var(--nav-bg)] border border-[var(--border-primary)] rounded-3xl flex flex-col shadow-2xl overflow-hidden">
+                {% for v_user in pending_verifications %}
+                <div id="details-{{ v_user.id }}" class="verification-details flex flex-col h-full {{ 'hidden' if not loop.first else '' }}">
+                    <!-- Header -->
+                    <div class="p-8 border-b border-[var(--border-primary)]/50 flex justify-between items-start bg-slate-800/10 dark:bg-slate-800/20">
+                        <div class="flex gap-6">
+                            <div class="w-20 h-20 rounded-2xl bg-[#D4A373]/80 flex items-center justify-center text-2xl font-bold text-white shadow-xl">
+                                {{ v_user.full_name[:1].upper() }}
+                            </div>
+                            <div class="flex flex-col justify-center">
+                                <h2 class="text-2xl font-bold text-[var(--text-primary)] mb-1">{{ v_user.full_name }}</h2>
+                                <p class="text-sm text-[var(--text-secondary)] mb-2">User ID: #{{ v_user.id }}</p>
+                                <div class="flex items-center gap-2 text-xs font-medium text-emerald-500 bg-emerald-500/10 px-2 py-1 rounded-lg w-fit">
+                                    <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i> Email Verified • {{ v_user.verification_submitted_at.strftime('%b %Y') if v_user.verification_submitted_at else 'Oct 2023' }}
+                                </div>
+                            </div>
+                        </div>
+                        <div class="text-right">
+                            <div class="text-4xl font-black text-blue-600 dark:text-blue-500 mb-1">98%</div>
+                            <p class="text-[10px] font-bold text-[var(--text-secondary)] uppercase tracking-widest">AI Match Score</p>
+                        </div>
+                    </div>
+
+                    <!-- Document Review -->
+                    <div class="p-8 flex-1 overflow-y-auto space-y-8 scrollbar-hide">
+                        <div>
+                            <h4 class="text-[10px] font-bold text-slate-500 uppercase tracking-[0.2em] mb-4">Document Review</h4>
+                            <div class="grid grid-cols-2 gap-6">
+                                <div>
+                                    <p class="text-[10px] font-medium text-[var(--text-secondary)] mb-2">Front of {{ v_user.id_type }}</p>
+                                    <div class="aspect-[1.6/1] bg-slate-800 rounded-2xl overflow-hidden border border-[var(--border-primary)] group cursor-pointer" onclick='openGallery({{ v_user.id }}, ["{{ v_user.id_front_url }}", "{{ v_user.id_back_url }}"])'>
+                                        <img src="{{ v_user.id_front_url or 'https://via.placeholder.com/400x250' }}" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" alt="Front ID">
+                                    </div>
+                                </div>
+                                <div>
+                                    <p class="text-[10px] font-medium text-[var(--text-secondary)] mb-2">Back of {{ v_user.id_type }}</p>
+                                    <div class="aspect-[1.6/1] bg-slate-800 rounded-2xl overflow-hidden border border-[var(--border-primary)] group cursor-pointer" onclick='openGallery({{ v_user.id }}, ["{{ v_user.id_front_url }}", "{{ v_user.id_back_url }}"])'>
+                                        <img src="{{ v_user.id_back_url or 'https://via.placeholder.com/400x250' }}" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" alt="Back ID">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-x-12 gap-y-6">
+                            <div>
+                                <h4 class="text-[10px] font-bold text-[var(--text-secondary)] uppercase tracking-widest mb-1">Full Name on Document</h4>
+                                <p class="text-[var(--text-primary)] font-bold">{{ v_user.full_name_on_doc or v_user.full_name }}</p>
+                            </div>
+                            <div>
+                                <h4 class="text-[10px] font-bold text-[var(--text-secondary)] uppercase tracking-widest mb-1">ID Number</h4>
+                                <p class="text-[var(--text-primary)] font-bold">{{ v_user.id_number or '3096789533387' }}</p>
+                            </div>
+                            <div>
+                                <h4 class="text-[10px] font-bold text-[var(--text-secondary)] uppercase tracking-widest mb-1">Expiry Date</h4>
+                                <p class="text-[var(--text-primary)] font-bold">{{ v_user.id_expiry or 'DEC 2028' }}</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Footer Actions -->
+                    <div class="p-8 border-t border-[var(--border-primary)]/50 bg-slate-800/5 dark:bg-slate-800/10 flex items-center justify-between">
+                        <div class="flex gap-4 flex-1">
+                            <form action="/admin/verify-user/{{ v_user.id }}/approve" method="POST" class="flex-1">
+                                <button type="submit" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-4 rounded-2xl transition-all shadow-lg shadow-blue-600/20 flex items-center justify-center gap-2 active:scale-95">
+                                    <i data-lucide="shield-check" class="w-5 h-5"></i> Approve
+                                </button>
+                            </form>
+                            <form action="/admin/verify-user/{{ v_user.id }}/request_info" method="POST" class="flex-1">
+                                <button type="submit" class="w-full bg-slate-800/10 dark:bg-slate-800 hover:bg-slate-800/20 dark:hover:bg-slate-700 text-[var(--text-primary)] font-bold py-4 rounded-2xl transition-all flex items-center justify-center gap-2 active:scale-95 border border-[var(--border-primary)]/50">
+                                    <i data-lucide="help-circle" class="w-5 h-5"></i> Request More Info
+                                </button>
+                            </form>
+                        </div>
+                        <form action="/admin/verify-user/{{ v_user.id }}/reject" method="POST" class="ml-4">
+                            <button type="submit" class="p-4 rounded-2xl border border-red-500/30 text-red-500 hover:bg-red-500/10 transition-colors active:scale-95" title="Reject">
+                                <i data-lucide="ban" class="w-6 h-6"></i>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+                {% else %}
+                <div class="flex-1 flex flex-col items-center justify-center text-[var(--text-secondary)]">
+                    <i data-lucide="shield-alert" class="w-16 h-16 mb-4 opacity-20"></i>
+                    <p class="text-lg">Select a request to view details</p>
+                </div>
+                {% endfor %}
+            </div>
         </div>
     </main>
 </div>
@@ -340,7 +460,7 @@
             </button>
 
             <!-- Main Image Container -->
-            <div class="relative group w-full flex-1 flex items-center justify-center overflow-hidden rounded-3xl bg-slate-900/50 border border-slate-800/50 shadow-2xl">
+            <div class="relative group w-full flex-1 flex items-center justify-center overflow-hidden rounded-3xl bg-slate-900/50 border border-[var(--border-primary)] shadow-2xl">
                 <img id="gallery-main-image" src="" class="max-w-full max-h-full object-contain animate-in fade-in zoom-in duration-300" alt="Full view">
                 
                 <!-- Navigation -->
@@ -386,14 +506,34 @@
         document.querySelectorAll('.nav-btn').forEach(btn => {
             if (btn.getAttribute('data-tab') === tabId) {
                 btn.classList.add('bg-blue-600', 'text-white', 'shadow-lg', 'shadow-blue-900/20');
-                btn.classList.remove('text-slate-400', 'hover:bg-slate-800/50', 'hover:text-white');
+                btn.classList.remove('text-[var(--text-secondary)]', 'hover:bg-slate-800/10', 'dark:hover:bg-slate-800/50', 'hover:text-[var(--text-primary)]');
             } else {
                 btn.classList.remove('bg-blue-600', 'text-white', 'shadow-lg', 'shadow-blue-900/20');
-                btn.classList.add('text-slate-400', 'hover:bg-slate-800/50', 'hover:text-white');
+                btn.classList.add('text-[var(--text-secondary)]', 'hover:bg-slate-800/10', 'dark:hover:bg-slate-800/50', 'hover:text-[var(--text-primary)]');
             }
         });
 
         // Re-initialize icons for newly shown content if any
+        lucide.createIcons();
+    }
+
+    function selectVerification(userId) {
+        // Hide all details
+        document.querySelectorAll('.verification-details').forEach(el => el.classList.add('hidden'));
+        // Show selected
+        document.getElementById('details-' + userId).classList.remove('hidden');
+        
+        // Update active card state
+        document.querySelectorAll('.verification-card').forEach(card => {
+            if (card.getAttribute('data-user-id') == userId) {
+                card.classList.add('active', 'border-blue-600', 'ring-1', 'ring-blue-600', 'shadow-lg', 'shadow-blue-900/20');
+                card.classList.remove('border-slate-800');
+            } else {
+                card.classList.remove('active', 'border-blue-600', 'ring-1', 'ring-blue-600', 'shadow-lg', 'shadow-blue-900/20');
+                card.classList.add('border-[var(--border-primary)]');
+            }
+        });
+
         lucide.createIcons();
     }
 

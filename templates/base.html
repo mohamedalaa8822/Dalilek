@@ -3,11 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}Real Estate{% endblock %}</title>
+    <title>{% block title %}Dalilak Real Estate{% endblock %}</title>
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {
+            darkMode: 'class',
             theme: {
                 extend: {
                     colors: {
@@ -21,14 +22,37 @@
             }
         }
     </script>
-    <!-- Lucide Icons -->
-    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     {% block extra_head %}{% endblock %}
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+        
+        :root {
+            --bg-primary: #f8fafc;
+            --text-primary: #0f172a;
+            --text-secondary: #475569;
+            --border-primary: rgba(226, 232, 240, 0.8);
+            --card-bg: rgba(255, 255, 255, 0.7);
+            --nav-bg: rgba(255, 255, 255, 0.8);
+        }
+
+        .dark {
+            --bg-primary: #020617;
+            --text-primary: #e2e8f0;
+            --text-secondary: #94a3b8;
+            --border-primary: rgba(51, 65, 85, 0.5);
+            --card-bg: rgba(15, 23, 42, 0.6);
+            --nav-bg: rgba(30, 41, 59, 0.6);
+        }
+
         body {
             font-family: 'Inter', sans-serif;
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            transition: background-color 0.3s ease, color 0.3s ease;
         }
+
         /* Custom scrollbar to match the React app */
         .scrollbar-hide::-webkit-scrollbar {
             display: none;
@@ -37,13 +61,101 @@
             -ms-overflow-style: none;
             scrollbar-width: none;
         }
+
+        .glass-panel {
+            background: var(--card-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--border-primary);
+        }
+
+        /* Logo Bright Effect */
+        .logo-bright-effect {
+            position: relative;
+            overflow: hidden;
+            display: inline-block;
+            border-radius: 0.75rem;
+        }
+
+        .logo-bright-effect::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -150%;
+            width: 150%;
+            height: 100%;
+            background: linear-gradient(
+                to right,
+                rgba(255, 255, 255, 0) 0%,
+                rgba(255, 255, 255, 0.6) 50%,
+                rgba(255, 255, 255, 0) 100%
+            );
+            transform: skewX(-20deg);
+            animation: logo-shine 5s infinite;
+            pointer-events: none;
+        }
+
+        @keyframes logo-shine {
+            0% { left: -150%; }
+            15% { left: 150%; }
+            100% { left: 150%; }
+        }
     </style>
+    <script src="/static/js/translations.js"></script>
+    <script>
+        // On page load or when changing themes, best to add inline in `head` to avoid FOUC
+        if (localStorage.getItem('theme') === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+            document.documentElement.classList.add('dark');
+        } else {
+            document.documentElement.classList.remove('dark');
+        }
+
+        // Set initial language to avoid flickering
+        const savedLang = localStorage.getItem('language') || 'en';
+        document.documentElement.setAttribute('lang', savedLang);
+        document.documentElement.setAttribute('dir', savedLang === 'ar' ? 'rtl' : 'ltr');
+
+        function toggleTheme() {
+            if (document.documentElement.classList.contains('dark')) {
+                document.documentElement.classList.remove('dark');
+                localStorage.setItem('theme', 'light');
+            } else {
+                document.documentElement.classList.add('dark');
+                localStorage.setItem('theme', 'dark');
+            }
+            // Update icons if they exist
+            updateThemeIcons();
+        }
+
+        function updateThemeIcons() {
+            const isDark = document.documentElement.classList.contains('dark');
+            const icons = document.querySelectorAll('[data-theme-icon]');
+            icons.forEach(icon => {
+                if (isDark) {
+                    icon.setAttribute('data-lucide', 'moon');
+                } else {
+                    icon.setAttribute('data-lucide', 'sun');
+                }
+            });
+            if (window.lucide) {
+                lucide.createIcons();
+            }
+        }
+    </script>
 </head>
-<body class="bg-[#020617] text-slate-200 antialiased">
+<body class="antialiased">
     {% block content %}{% endblock %}
+    
+    <!-- Markdown and Sanitization -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.0.6/purify.min.js"></script>
+
+    <script src="https://unpkg.com/lucide@latest"></script>
     <script>
         // Initialize Lucide icons
         lucide.createIcons();
+        // Initial icon update
+        updateThemeIcons();
     </script>
     {% block extra_scripts %}{% endblock %}
 </body>

@@ -1,0 +1,221 @@
+{% extends 'base.html' %}
+
+{% block title %}My Submissions - دليلك{% endblock %}
+
+{% block extra_head %}
+<style>
+    .glass-card {
+        background: var(--card-bg);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        border: 1px solid var(--border-primary);
+    }
+    .profile-bg {
+        background: linear-gradient(var(--bg-primary-opaque), var(--bg-primary)), url('/static/home.jpeg');
+        background-size: cover;
+        background-position: center;
+        background-attachment: fixed;
+    }
+    .status-badge {
+        font-size: 0.65rem;
+        font-weight: 800;
+        text-transform: uppercase;
+        padding: 0.25rem 0.75rem;
+        border-radius: 9999px;
+    }
+    .badge-approved {
+        background: rgba(16, 185, 129, 0.1);
+        color: #10b981;
+        border: 1px solid rgba(16, 185, 129, 0.3);
+    }
+    .badge-pending {
+        background: rgba(245, 158, 11, 0.1);
+        color: #f59e0b;
+        border: 1px solid rgba(245, 158, 11, 0.3);
+    }
+    .badge-rejected {
+        background: rgba(239, 68, 68, 0.1);
+        color: #ef4444;
+        border: 1px solid rgba(239, 68, 68, 0.3);
+    }
+    .progress-bar-container {
+        height: 6px;
+        background: var(--border-primary);
+        border-radius: 3px;
+        overflow: hidden;
+    }
+    .progress-bar {
+        height: 100%;
+        background: linear-gradient(90deg, #f59e0b, #fbbf24);
+        border-radius: 3px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="min-h-screen profile-bg text-[var(--text-primary)] antialiased p-8 transition-colors duration-300">
+    <div class="max-w-6xl mx-auto">
+        <!-- Breadcrumb / Back Link -->
+        <a href="/profile" class="flex items-center gap-2 text-[var(--text-secondary)] hover:text-[var(--text-primary)] mb-8 transition-colors">
+            <i data-lucide="arrow-left" class="w-4 h-4"></i>
+            <span class="text-sm font-bold">Back to Profile</span>
+        </a>
+
+        <!-- Header -->
+        <div class="mb-12 flex flex-col md:flex-row items-center justify-between gap-8">
+            <div>
+                <h1 class="text-4xl font-black text-[var(--text-primary)] mb-2">My Submissions</h1>
+                <p class="text-[var(--text-secondary)] font-medium">Track and manage the status of your property listings.</p>
+            </div>
+            <a href="/submit-property" class="px-8 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-2xl font-black transition-all shadow-xl shadow-blue-500/20 flex items-center gap-2">
+                <i data-lucide="plus-circle" class="w-5 h-5"></i> Submit New Property
+            </a>
+        </div>
+
+
+        <!-- Stats Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
+            <!-- Approved -->
+            <div class="glass-card rounded-2xl p-6 flex items-center justify-between">
+                <div>
+                    <p class="text-[10px] font-black text-[var(--text-secondary)] uppercase tracking-widest mb-1">APPROVED</p>
+                    <p class="text-4xl font-black text-[var(--text-primary)]">{{ stats.approved_count }}</p>
+                </div>
+                <div class="w-12 h-12 bg-emerald-500/10 rounded-xl flex items-center justify-center border border-emerald-500/20">
+                    <i data-lucide="check-circle" class="w-6 h-6 text-emerald-500"></i>
+                </div>
+            </div>
+
+            <!-- Pending -->
+            <div class="glass-card rounded-2xl p-6 flex items-center justify-between">
+                <div>
+                    <p class="text-[10px] font-black text-[var(--text-secondary)] uppercase tracking-widest mb-1">PENDING REVIEW</p>
+                    <p class="text-4xl font-black text-[var(--text-primary)]">{{ stats.pending_count }}</p>
+                </div>
+                <div class="w-12 h-12 bg-amber-500/10 rounded-xl flex items-center justify-center border border-amber-500/20">
+                    <i data-lucide="hourglass" class="w-6 h-6 text-amber-500"></i>
+                </div>
+            </div>
+
+            <!-- Rejected -->
+            <div class="glass-card rounded-2xl p-6 flex items-center justify-between">
+                <div>
+                    <p class="text-[10px] font-black text-[var(--text-secondary)] uppercase tracking-widest mb-1">REJECTED</p>
+                    <p class="text-4xl font-black text-[var(--text-primary)]">{{ stats.rejected_count }}</p>
+                </div>
+                <div class="w-12 h-12 bg-rose-500/10 rounded-xl flex items-center justify-center border border-rose-500/20">
+                    <i data-lucide="alert-circle" class="w-6 h-6 text-rose-500"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- Section Header -->
+        <div class="flex items-center justify-between mb-8">
+            <h2 class="text-xl font-black text-[var(--text-primary)]">Recent Activity</h2>
+            <button class="px-4 py-2 bg-slate-800/10 dark:bg-slate-800/80 hover:bg-slate-800/20 dark:hover:bg-slate-700 rounded-xl text-xs font-bold border border-[var(--border-primary)] transition-all flex items-center gap-2 text-[var(--text-primary)]">
+                <i data-lucide="filter" class="w-4 h-4"></i> Filter
+            </button>
+        </div>
+
+        <!-- Listings List -->
+        <div class="space-y-6">
+            {% for property in listings %}
+            <div class="glass-card rounded-3xl overflow-hidden flex flex-col md:flex-row gap-6 p-2 group transition-all">
+                <!-- Image -->
+                <div class="w-full md:w-64 h-48 rounded-2xl overflow-hidden relative">
+                    <img src="{{ property.image_url or '/static/home.jpeg' }}" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500">
+                </div>
+
+                <!-- Info -->
+                <div class="flex-1 py-4 px-2 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center gap-3 mb-4">
+                            {% if property.status == 'approved' %}
+                            <span class="status-badge badge-approved flex items-center gap-1.5">
+                                <i data-lucide="check" class="w-3 h-3"></i> Approved
+                            </span>
+                            {% elif property.status == 'pending' %}
+                            <span class="status-badge badge-pending flex items-center gap-1.5">
+                                <i data-lucide="clock" class="w-3 h-3"></i> Pending Review
+                            </span>
+                            {% else %}
+                            <span class="status-badge badge-rejected flex items-center gap-1.5">
+                                <i data-lucide="x" class="w-3 h-3"></i> Rejected
+                            </span>
+                            {% endif %}
+                            <span class="text-[10px] font-bold text-[var(--text-secondary)] uppercase tracking-widest">ID: #{{ property.id }}</span>
+                        </div>
+
+                        <h3 class="text-xl font-black text-[var(--text-primary)] mb-2 leading-tight">{{ property.title }}</h3>
+                        <p class="text-xs font-bold text-[var(--text-secondary)] flex items-center gap-2">
+                            <i data-lucide="calendar" class="w-3 h-3"></i> 
+                            Submitted on {{ property.created_at.strftime('%b %d, %Y') if property.created_at else 'N/A' }}
+                        </p>
+                        
+                        {% if property.status == 'pending' %}
+                        <div class="mt-6 max-w-sm">
+                            <div class="progress-bar-container mb-2">
+                                <div class="progress-bar" style="width: 65%;"></div>
+                            </div>
+                            <p class="text-[10px] font-bold text-amber-500 uppercase tracking-widest">Review in progress (65%)</p>
+                        </div>
+                        {% elif property.status == 'rejected' %}
+                        <div class="mt-4 flex items-center gap-2 text-rose-500">
+                           <i data-lucide="info" class="w-3.5 h-3.5"></i>
+                           <p class="text-[10px] font-bold uppercase tracking-widest">Multiple images required or low quality</p>
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <div class="flex items-center justify-between border-t border-[var(--border-primary)] pt-6 mt-4 md:mt-0">
+                        <span class="text-2xl font-black text-[var(--text-primary)]">{{ property.price }}</span>
+                        
+                        <div class="flex gap-3">
+                            {% if property.status == 'approved' %}
+                            <a href="/property/{{ property.id }}" class="px-6 py-2.5 bg-slate-800/10 dark:bg-slate-800/80 hover:bg-slate-800/20 dark:hover:bg-slate-700 rounded-xl text-xs font-bold border border-[var(--border-primary)] transition-all flex items-center gap-2 text-[var(--text-primary)]">
+                                View Listing <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                            </a>
+                            {% elif property.status == 'pending' %}
+                            <button class="px-6 py-2.5 bg-slate-800/10 dark:bg-slate-800/80 hover:bg-slate-800/20 dark:hover:bg-slate-700 rounded-xl text-xs font-bold border border-[var(--border-primary)] text-[var(--text-primary)] transition-all text-[var(--text-primary)]">
+                                Edit Details
+                            </button>
+                            <button class="px-6 py-2.5 bg-slate-800/10 dark:bg-slate-800/80 hover:bg-slate-800/20 dark:hover:bg-slate-700 rounded-xl text-xs font-bold border border-[var(--border-primary)] text-[var(--text-primary)] transition-all flex items-center gap-2 text-[var(--text-primary)]">
+                                Check Status <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                            </button>
+                            {% elif property.status == 'rejected' %}
+                            <button class="px-6 py-2.5 bg-slate-800/10 dark:bg-slate-800/80 hover:bg-slate-800/20 dark:hover:bg-slate-700 rounded-xl text-xs font-bold border border-[var(--border-primary)] transition-all text-[var(--text-primary)]">
+                                <i data-lucide="edit-3" class="w-3.5 h-3.5 mr-2 inline"></i> Edit Listing
+                            </button>
+                            <button class="px-6 py-2.5 bg-rose-500 hover:bg-rose-600 text-white rounded-xl text-xs font-bold border border-rose-400/20 transition-all flex items-center gap-2">
+                                <i data-lucide="eye" class="w-3.5 h-3.5"></i> View Reason & Fix
+                            </button>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+            
+            {% if not listings %}
+            <div class="glass-card rounded-3xl p-12 flex flex-col items-center justify-center text-center">
+                <div class="w-20 h-20 bg-slate-800/10 dark:bg-slate-800 rounded-full flex items-center justify-center text-[var(--text-secondary)] mb-6">
+                    <i data-lucide="home" class="w-10 h-10"></i>
+                </div>
+                <h3 class="text-2xl font-black text-[var(--text-primary)] mb-2">No Submissions Yet</h3>
+                <p class="text-[var(--text-secondary)] max-w-sm mb-8">You haven't submitted any properties for listing yet. Start your journey as a seller today!</p>
+                <a href="/submit-property" class="px-8 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-2xl font-black transition-all">
+                    Submit Your First Property
+                </a>
+
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    // Lucide icons are already initialized in base.html
+</script>
+{% endblock %}

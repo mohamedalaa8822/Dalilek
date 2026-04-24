@@ -1,0 +1,548 @@
+{% extends 'base.html' %}
+
+{% block title %}Dalilak - Discover Your Dream Home{% endblock %}
+
+{% block extra_head %}
+<style>
+    body {
+        position: relative;
+        background-color: rgb(var(--bg-rgb, 2, 6, 23)) !important;
+        overflow-x: hidden;
+    }
+
+    body::before {
+        content: "";
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        z-index: -1;
+        background: linear-gradient(rgba(var(--bg-rgb, 2, 6, 23), 0.6), rgba(var(--bg-rgb, 2, 6, 23), 0.8)), url('/static/home.jpeg');
+        background-size: cover;
+        background-position: center;
+        animation: kenBurns 40s infinite alternate cubic-bezier(0.4, 0, 0.2, 1);
+        will-change: transform;
+    }
+
+    @keyframes kenBurns {
+        0% { transform: scale(1) rotate(0deg) translate(0, 0); }
+        100% { transform: scale(1.5) rotate(1deg) translate(-1%, -1%); }
+    }
+
+    .dark body {
+        --bg-rgb: 2, 6, 23;
+    }
+
+    :root:not(.dark) body {
+        --bg-rgb: 248, 250, 252;
+    }
+
+    .glass-card {
+        background: var(--card-bg);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        border: 1px solid var(--border-primary);
+    }
+
+    /* Chatbot Styles handled in base.html mostly, but overrides here if needed */
+
+    .area-icon {
+        background: var(--card-bg);
+        border: 1px solid var(--border-primary);
+    }
+
+    .feature-card {
+        background: var(--card-bg);
+        border: 1px solid var(--border-primary);
+        transition: all 0.3s ease;
+    }
+
+    .feature-card:hover {
+        background: var(--nav-bg);
+        border-color: rgba(59, 130, 246, 0.5);
+        transform: translateY(-5px);
+    }
+
+    /* Properties Hover Effect */
+    .properties-container {
+        transition: all 0.5s ease;
+    }
+
+    .property-card {
+        transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1) !important;
+        will-change: transform, filter, opacity;
+    }
+
+    /* When the container is hovered, all cards that are NOT hovered get blurred */
+    .properties-container:hover > .property-card:not(:hover) {
+        filter: blur(2px) brightness(0.97);
+        opacity: 0.9;
+        transform: scale(0.99);
+    }
+
+    /* The hovered card gets emphasized */
+    .property-card:hover {
+        transform: translateY(-8px) scale(1.02) !important;
+        filter: blur(0);
+        opacity: 1;
+        z-index: 20;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="min-h-screen flex flex-col">
+    <!-- Hero Section -->
+    <header class="relative h-[65vh] flex items-center justify-center text-center">
+        <!-- New Navbar from Screenshot -->
+        <nav
+            class="absolute top-8 left-1/2 -translate-x-1/2 w-[98%] max-w-[1440px] h-16 bg-[var(--nav-bg)] backdrop-blur-xl border border-[var(--border-primary)] rounded-2xl flex items-center justify-between px-6 z-[100] shadow-2xl">
+            <!-- Left: Logo -->
+            <a href="/" class="flex items-center gap-3">
+                <div class="logo-bright-effect">
+                    <img src="/static/logo.png" alt="Dalilak Logo"
+                        class="w-10 h-10 object-contain transition-transform hover:scale-105 rounded-xl overflow-hidden">
+                </div>
+                <span data-i18n="nav-logo" class="text-[var(--text-primary)] font-bold text-lg tracking-tight">دليلك</span>
+            </a>
+
+            <!-- Center: Pill Navigation -->
+            <div
+                class="hidden md:flex items-center bg-slate-900/10 dark:bg-slate-900/40 p-1 rounded-xl border border-[var(--border-primary)]">
+                <a href="/" data-i18n="nav-home"
+                    class="px-5 py-2 bg-blue-600 text-white text-sm font-bold rounded-lg shadow-lg shadow-blue-900/40 transition-all">Home</a>
+                <a href="/map?type=buy" data-i18n="nav-buy"
+                    class="px-5 py-2 text-[var(--text-secondary)] hover:text-[var(--text-primary)] text-sm font-bold transition-all">Buy</a>
+                <a href="/map?type=rent" data-i18n="nav-rent"
+                    class="px-5 py-2 text-[var(--text-secondary)] hover:text-[var(--text-primary)] text-sm font-bold transition-all">Rent</a>
+                <a href="/submit-property" data-i18n="nav-sell"
+                    class="px-5 py-2 text-[var(--text-secondary)] hover:text-[var(--text-primary)] text-sm font-bold transition-all">Sell</a>
+            </div>
+
+            <!-- Right: Action Icons -->
+            <div class="flex items-center gap-2">
+                <!-- Translation Toggle Toggle -->
+                <div onclick="toggleLanguage()"
+                    class="flex items-center gap-2 bg-slate-800/10 dark:bg-slate-800/40 border border-[var(--border-primary)] rounded-lg px-3 py-1.5 hover:bg-slate-800/20 dark:hover:bg-slate-800/60 transition-colors cursor-pointer group">
+                    <i data-lucide="globe"
+                        class="w-4 h-4 text-[var(--text-secondary)] group-hover:text-blue-400 transition-colors"></i>
+                    <span data-lang-name class="text-xs font-bold text-[var(--text-secondary)]">English</span>
+                </div>
+                {% if not current_user.is_authenticated %}
+                <a href="/login"
+                    class="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl transition-all shadow-lg shadow-blue-500/25 flex items-center gap-2">
+                    <i data-lucide="log-in" class="w-4 h-4"></i>
+                    <span data-i18n="signin">Sign In</span>
+                </a>
+                {% endif %}
+
+                <div
+                    class="w-9 h-9 flex items-center justify-center rounded-lg bg-slate-800/10 dark:bg-slate-800/40 border border-[var(--border-primary)] hover:bg-slate-800/20 dark:hover:bg-slate-800/60 transition-all cursor-pointer group">
+                    <a href="/profile">
+                        {% if current_user.is_authenticated %}
+                        <i data-lucide="user" class="w-4 h-4 text-blue-400"></i>
+                        {% else %}
+                        <i data-lucide="user"
+                            class="w-4 h-4 text-[var(--text-secondary)] group-hover:text-blue-600 dark:group-hover:text-white transition-colors"></i>
+                        {% endif %}
+                    </a>
+                </div>
+
+                <!-- Simple Mobile Menu Toggle -->
+                <button
+                    class="md:hidden w-9 h-9 flex items-center justify-center rounded-lg bg-slate-800/10 dark:bg-slate-800/40 border border-[var(--border-primary)]">
+                    <i data-lucide="menu" class="w-5 h-5 text-[var(--text-primary)]"></i>
+                </button>
+            </div>
+        </nav>
+
+        <div class="relative z-10 max-w-5xl px-6 mx-auto w-full">
+            <h2 data-i18n="hero-title"
+                class="text-5xl md:text-6xl font-black text-white dark:text-white mb-6 leading-tight flex items-center justify-center gap-4">
+                <div class="logo-bright-effect">
+                    <img src="/static/logo.png" alt="Dalilak Logo"
+                        class="w-14 h-14 md:w-16 md:h-16 object-contain rounded-2xl shadow-2xl shadow-blue-500/30">
+                </div>
+                دليلك للعقارات
+            </h2>
+            <p data-i18n="hero-subtitle"
+                class="text-lg md:text-xl text-slate-200 dark:text-slate-300 mb-10 font-medium">
+                Discover the best properties and neighborhoods with ease
+            </p>
+
+            <!-- Search Bar -->
+            <div
+                class="max-w-4xl mx-auto flex items-center p-1.5 bg-slate-900/40 backdrop-blur-2xl rounded-2xl border border-white/10 shadow-[0_20px_50px_rgba(0,0,0,0.4)] transition-all hover:bg-slate-900/50">
+                <div class="flex-1 flex items-center px-4 gap-3">
+                    <i data-lucide="search" class="w-5 h-5 text-slate-400"></i>
+                    <input type="text" id="home-search-input" data-i18n-placeholder="search-placeholder"
+                        placeholder="Search by City, Neighborhood..."
+                        class="w-full bg-transparent border-none outline-none text-white placeholder-slate-500 font-medium py-3">
+                </div>
+                <div class="w-px h-8 bg-white/10 my-auto mx-2"></div>
+                <button onclick="window.location.href='/map?show_filters=true'"
+                    class="p-3 text-slate-400 hover:text-white transition-all hover:scale-110 active:scale-95">
+                    <i data-lucide="sliders-horizontal" class="w-5 h-5"></i>
+                </button>
+                <button onclick="executeSearch()" data-i18n="search-btn"
+                    class="px-8 py-3.5 bg-blue-600 hover:bg-blue-500 text-white rounded-xl font-bold transition-all shadow-lg shadow-blue-500/20 active:scale-95 whitespace-nowrap ml-2">
+                    Search
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Content Sections -->
+    <main class="flex-1 max-w-7xl mx-auto w-full px-6 pt-0 pb-20">
+        <!-- Featured Properties -->
+        <div class="relative z-10 -mt-16 mb-12 text-center">
+            <h2 data-i18n="special-properties" class="text-3xl md:text-4xl font-black text-white drop-shadow-xl">Special Properties</h2>
+            <div class="w-24 h-1 bg-blue-600 mx-auto mt-4 rounded-full shadow-lg shadow-blue-500/50"></div>
+        </div>
+        <div class="properties-container grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-24 relative z-10">
+            {% for property in properties[:4] %}
+            <div onclick="window.location.href='/property/{{ property.id }}'"
+                class="property-card group relative aspect-[4/5] rounded-3xl overflow-hidden shadow-2xl cursor-pointer">
+                <img src="{{ property.imageUrl if property.imageUrl else 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&q=80&w=800' }}"
+                    alt="{{ property.title }}"
+                    class="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-110">
+                <div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/20 to-transparent"></div>
+                <button onclick="event.stopPropagation(); toggleSave({{ property.id }}, this)"
+                    class="absolute top-4 right-4 w-10 h-10 rounded-full bg-black/20 backdrop-blur-md flex items-center justify-center transition-all border border-white/10 {{ 'text-rose-500' if property.is_saved else 'text-white hover:bg-white/20' }}">
+                    <i data-lucide="heart" class="w-5 h-5 {{ 'fill-current' if property.is_saved else '' }}"></i>
+                </button>
+                <div class="absolute bottom-0 left-0 right-0 p-6">
+                    <p class="text-xl font-black text-white mb-2">{{ property.price }}</p>
+                    <h3 class="text-lg font-bold text-white mb-1 line-clamp-1">{{ property.title }}</h3>
+                    <p class="text-sm text-slate-200 font-medium mb-4" data-i18n="city-{{ property.city|lower|replace(' ', '-') }}">{{ property.city }}</p>
+                    <div class="flex items-center gap-4 text-xs font-semibold text-slate-300">
+                        <span class="flex items-center gap-1.5"><i data-lucide="bed" class="w-4 h-4"></i> {{
+                            property.bedrooms }}</span>
+                        <span class="flex items-center gap-1.5"><i data-lucide="maximize" class="w-4 h-4"></i> {{
+                            property.area }}</span>
+                    </div>
+                </div>
+            </div>
+            {% else %}
+            <!-- Mock properties if none in list for demo as seen in screenshot -->
+            {% set mock_cities = ['New Cairo', '6th of October', 'New Administrative Capital', 'Nasr City'] %}
+            {% set mock_prices = ['13,500,000 EGP', '7,200,000 EGP', '4,800,000 EGP', '6,600,000 EGP'] %}
+            {% set mock_titles = ['Luxury Villa by the Sea', 'Modern Villa', 'Luxury Tower Apartment', 'Family Home'] %}
+            {% for i in range(4) %}
+            <div onclick="window.location.href='/property/{{ i + 1 }}'"
+                class="property-card group relative aspect-[4/5] rounded-3xl overflow-hidden shadow-2xl cursor-pointer">
+                <img src="https://images.unsplash.com/photo-1600{{ 5851 + i }}54340-be6191dae10c?auto=format&fit=crop&q=80&w=800"
+                    class="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-110">
+                <div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/20 to-transparent"></div>
+                <button onclick="event.stopPropagation();"
+                    class="absolute top-4 right-4 w-10 h-10 rounded-full bg-white/10 backdrop-blur-md flex items-center justify-center text-white hover:bg-white/20 transition-all border border-white/10">
+                    <i data-lucide="heart" class="w-5 h-5"></i>
+                </button>
+                <div class="absolute bottom-0 left-0 right-0 p-6">
+                    <p class="text-xl font-black text-white mb-2">{{ mock_prices[i] }}</p>
+                    <h3 class="text-lg font-bold text-white mb-1">{{ mock_titles[i] }}</h3>
+                    <p class="text-sm text-slate-200 font-medium mb-4" data-i18n="city-{{ mock_cities[i]|lower|replace(' ', '-') }}">{{ mock_cities[i] }}</p>
+                    <div class="flex items-center gap-4 text-xs font-semibold text-slate-300">
+                        <span class="flex items-center gap-1.5"><i data-lucide="bed" class="w-4 h-4"></i> {{ 2+i
+                            }}</span>
+                        <span class="flex items-center gap-1.5"><i data-lucide="maximize" class="w-4 h-4"></i> {{ 200 +
+                            (i*50) }}m²</span>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+            {% endfor %}
+        </div>
+
+        <!-- Top Areas -->
+        <h2 data-i18n="top-areas" class="text-2xl font-black text-[var(--text-primary)] mb-12 flex items-center gap-3">
+            Top Areas
+        </h2>
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-6 mb-32">
+            {% for city in cities %}
+            {% set branding = city_branding.get(city, {'icon': 'map-pin', 'color': 'slate'}) %}
+            <a href="/map?city={{ city }}"
+                class="area-icon p-8 rounded-3xl flex flex-col items-center justify-center gap-4 hover:shadow-xl transition-all cursor-pointer group">
+                <div
+                    class="w-14 h-14 bg-{{ branding.color }}-500/10 rounded-2xl flex items-center justify-center border border-{{ branding.color }}-500/20 transition-all group-hover:scale-110">
+                    <i data-lucide="{{ branding.icon }}" class="w-7 h-7 text-{{ branding.color }}-500"></i>
+                </div>
+                <span class="text-sm font-bold text-[var(--text-secondary)] group-hover:text-[var(--text-primary)]"
+                    data-i18n="city-{{ city|lower|replace(' ', '-') }}">{{
+                    city }}</span>
+            </a>
+            {% endfor %}
+        </div>
+
+        <!-- Hero Feature Section -->
+        <div class="flex flex-col lg:flex-row items-center gap-16 py-20 border-t border-[var(--border-primary)]">
+            <div class="lg:w-1/2">
+                <span data-i18n="about-tag"
+                    class="text-blue-500 font-black tracking-widest text-xs uppercase mb-6 block">About Dalilak</span>
+                <h2 data-i18n="about-title" class="text-5xl font-black text-[var(--text-primary)] mb-8 leading-tight">
+                    Revolutionizing Real Estate with <span class="text-blue-600">Map-First Tech</span>
+                </h2>
+                <p data-i18n="about-desc-1"
+                    class="text-lg text-[var(--text-secondary)] mb-10 leading-relaxed font-medium">
+                    Experience a new era of property hunting. Unlike traditional lists, our map-first approach places
+                    you directly in the neighborhood, giving you spatial context that matters.
+                </p>
+                <p data-i18n="about-desc-2" class="text-[var(--text-secondary)] opacity-70 mb-12 hidden md:block">
+                    Powered by advanced AI, we analyze market trends and predict property values to ensure you make the
+                    smartest investment decisions.
+                </p>
+                <div class="flex gap-4">
+
+                    <a href="/about" data-i18n="learn-more"
+                        class="px-8 py-4 bg-slate-900 dark:bg-white text-white dark:text-black font-bold rounded-2xl hover:bg-white/10 dark:hover:bg-slate-100 transition-all text-center border border-[var(--border-primary)]">
+                        Learn More About Us
+                    </a>
+                </div>
+            </div>
+            <div class="lg:w-1/2 grid grid-cols-2 gap-4">
+                <div class="feature-card p-10 rounded-3xl">
+                    <div
+                        class="w-12 h-12 bg-blue-600/20 rounded-xl flex items-center justify-center text-blue-500 mb-6">
+                        <i data-lucide="map" class="w-6 h-6"></i>
+                    </div>
+                    <h3 data-i18n="feat-map-title" class="text-lg font-black text-[var(--text-primary)] mb-3">Map First
+                    </h3>
+                    <p data-i18n="feat-map-desc" class="text-sm text-[var(--text-secondary)] font-medium">Immersive
+                        geospatial exploration.</p>
+                </div>
+                <div class="feature-card p-10 rounded-3xl">
+                    <div
+                        class="w-12 h-12 bg-purple-600/20 rounded-xl flex items-center justify-center text-purple-500 mb-6">
+                        <i data-lucide="sparkles" class="w-6 h-6"></i>
+                    </div>
+                    <h3 data-i18n="feat-ai-title" class="text-lg font-black text-[var(--text-primary)] mb-3">AI Powered
+                    </h3>
+                    <p data-i18n="feat-ai-desc" class="text-sm text-[var(--text-secondary)] font-medium">Smart insights
+                        & valuation.</p>
+                </div>
+                <div class="feature-card p-10 rounded-3xl">
+                    <div
+                        class="w-12 h-12 bg-emerald-600/20 rounded-xl flex items-center justify-center text-emerald-500 mb-6">
+                        <i data-lucide="shield-check" class="w-6 h-6"></i>
+                    </div>
+                    <h3 data-i18n="feat-secure-title" class="text-lg font-black text-[var(--text-primary)] mb-3">Secure
+                    </h3>
+                    <p data-i18n="feat-secure-desc" class="text-sm text-[var(--text-secondary)] font-medium">Verified
+                        listings only.</p>
+                </div>
+                <div class="feature-card p-10 rounded-3xl">
+                    <div
+                        class="w-12 h-12 bg-amber-600/20 rounded-xl flex items-center justify-center text-amber-500 mb-6">
+                        <i data-lucide="zap" class="w-6 h-6"></i>
+                    </div>
+                    <h3 data-i18n="feat-fast-title" class="text-lg font-black text-[var(--text-primary)] mb-3">Fast</h3>
+                    <p data-i18n="feat-fast-desc" class="text-sm text-[var(--text-secondary)] font-medium">Real-time
+                        updates.</p>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-[var(--border-primary)] py-12 bg-white/50 dark:bg-slate-950/50">
+        <div class="max-w-7xl mx-auto px-6 flex flex-col md:flex-row justify-between items-center gap-8">
+            <a href="/" class="flex items-center gap-3">
+                <div class="logo-bright-effect">
+                    <img src="/static/logo.png" alt="Dalilak Logo"
+                        class="w-9 h-9 object-contain rounded-lg overflow-hidden">
+                </div>
+                <span data-i18n="nav-logo" class="text-lg font-black text-[var(--text-primary)]">دليلك</span>
+            </a>
+            <div data-i18n="footer-rights" class="text-[var(--text-secondary)] text-sm font-medium">
+                © 2026 Dalilak Real Estate Guide. All rights reserved.
+            </div>
+            <div class="flex gap-6 text-[var(--text-secondary)]">
+                <i
+                    class="fa-brands fa-linkedin hover:text-blue-600 dark:hover:text-white transition-colors cursor-pointer"></i>
+                <i
+                    class="fa-brands fa-square-x-twitter hover:text-blue-600 dark:hover:text-white transition-colors cursor-pointer"></i>
+                <i
+                    class="fa-brands fa-instagram hover:text-blue-600 dark:hover:text-white transition-colors cursor-pointer"></i>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Chatbot Overlay -->
+    <div class="fixed bottom-8 right-8 z-[1000] flex flex-col items-end gap-4">
+        <div id="chatbot-window"
+            class="hidden w-80 md:w-96 h-[500px] bg-[var(--nav-bg)] backdrop-blur-xl rounded-3xl overflow-hidden flex flex-col shadow-2xl border border-[var(--border-primary)] mb-4 transition-all">
+            <!-- Header -->
+            <div
+                class="p-4 bg-white/10 dark:bg-slate-800/80 border-b border-[var(--border-primary)] flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div
+                        class="w-10 h-10 bg-blue-600 rounded-xl flex items-center justify-center shadow-lg shadow-blue-500/20">
+                        <i data-lucide="bot" class="w-6 h-6 text-white"></i>
+                    </div>
+                    <div class="text-left">
+                        <h3 class="text-sm font-bold text-[var(--text-primary)]">Dalilak AI</h3>
+                        <div class="flex items-center gap-1.5">
+                            <span class="w-1.5 h-1.5 bg-emerald-500 rounded-full animate-pulse"></span>
+                            <span class="text-[10px] text-[var(--text-secondary)] font-medium">Online Helper</span>
+                        </div>
+                    </div>
+                </div>
+                <button onclick="toggleChat()"
+                    class="p-2 hover:bg-slate-700/10 dark:hover:bg-slate-700/50 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-all">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Messages Container -->
+            <div id="chat-messages"
+                class="flex-1 p-4 overflow-y-auto space-y-4 no-scrollbar bg-[var(--card-bg)] flex flex-col">
+                <div
+                    class="chat-message bg-white dark:bg-slate-800 text-[var(--text-primary)] self-start rounded-tl-none border border-[var(--border-primary)] shadow-sm">
+                    Hello! I'm Dalilak's AI assistant. 🏠 I can help you find properties, analyze prices, or answer any
+                    real estate questions. What are you looking for today?
+                </div>
+            </div>
+
+            <!-- Input Area -->
+            <div class="p-4 bg-white/20 dark:bg-slate-800/80 border-t border-[var(--border-primary)]">
+                <div class="flex gap-2">
+                    <input type="text" id="chat-input" placeholder="Type your needs..."
+                        class="flex-1 bg-[var(--card-bg)] border border-[var(--border-primary)] rounded-xl px-4 py-2 text-sm text-[var(--text-primary)] placeholder-slate-400 transition-all">
+                    <button onclick="sendMessage()"
+                        class="w-10 h-10 bg-blue-600 hover:bg-blue-700 rounded-xl flex items-center justify-center text-white shadow-lg shadow-blue-500/20 transition-all">
+                        <i data-lucide="send" class="w-5 h-5"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Toggle Button -->
+        <button onclick="toggleChat()"
+            class="w-14 h-14 bg-[var(--nav-bg)] backdrop-blur-md border border-[var(--border-primary)] rounded-full flex items-center justify-center shadow-2xl hover:scale-110 active:scale-95 transition-all group relative">
+            <i data-lucide="bot"
+                class="w-7 h-7 text-[var(--text-primary)] group-hover:text-blue-400 transition-colors"></i>
+            <span
+                class="absolute top-1 right-1 w-3.5 h-3.5 bg-blue-500 border-2 border-[var(--bg-primary)] rounded-full"></span>
+        </button>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    let chatHistory = [];
+    const chatWindow = document.getElementById('chatbot-window');
+    const chatMessages = document.getElementById('chat-messages');
+    const chatInput = document.getElementById('chat-input');
+
+    function toggleChat() {
+        if (chatWindow.classList.contains('hidden')) {
+            chatWindow.classList.remove('hidden');
+            setTimeout(() => {
+                chatWindow.classList.add('active');
+                chatInput.focus();
+                // Ensure icons are created for the new window
+                lucide.createIcons();
+            }, 10);
+        } else {
+            chatWindow.classList.remove('active');
+            setTimeout(() => chatWindow.classList.add('hidden'), 300);
+        }
+    }
+
+    async function sendMessage() {
+        const message = chatInput.value.trim();
+        if (!message) return;
+
+        addMessage('user', message);
+        chatInput.value = '';
+
+        const loadingDiv = addLoading();
+
+        try {
+            const response = await fetch('/chat', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ message: message, history: chatHistory })
+            });
+            const data = await response.json();
+
+            loadingDiv.remove();
+            if (data.response) {
+                addMessage('assistant', data.response);
+                chatHistory.push({ role: 'user', content: message });
+                chatHistory.push({ role: 'assistant', content: data.response });
+            }
+        } catch (error) {
+            loadingDiv.remove();
+            addMessage('assistant', 'Sorry, I encountered an error. Please try again.');
+        }
+    }
+
+    function addMessage(role, content) {
+        const div = document.createElement('div');
+        div.className = `chat-message ${role === 'user' ? 'bg-blue-600 text-white self-end ml-auto rounded-tr-none shadow-md shadow-blue-900/10 text-right' : 'bg-white dark:bg-slate-800 text-[var(--text-primary)] self-start mr-auto rounded-tl-none border border-[var(--border-primary)] text-left shadow-sm'}`;
+        div.innerHTML = formatMessage(content);
+        chatMessages.appendChild(div);
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+
+    function addLoading() {
+        const div = document.createElement('div');
+        div.className = 'chat-message bg-white dark:bg-slate-800 text-slate-400 self-start mr-auto rounded-tl-none border border-[var(--border-primary)] flex gap-1 shadow-sm';
+        div.innerHTML = '<span class="w-1.5 h-1.5 bg-slate-500 rounded-full animate-bounce"></span><span class="w-1.5 h-1.5 bg-slate-500 rounded-full animate-bounce [animation-delay:0.2s]"></span><span class="w-1.5 h-1.5 bg-slate-500 rounded-full animate-bounce [animation-delay:0.4s]"></span>';
+        chatMessages.appendChild(div);
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+        return div;
+    }
+
+    function formatMessage(content) {
+        // Assuming DOMPurify and marked are loaded globally
+        return DOMPurify.sanitize(marked.parse(content));
+    }
+
+    function executeSearch() {
+        const query = document.getElementById('home-search-input').value.trim();
+        if (query) {
+            window.location.href = `/map?q=${encodeURIComponent(query)}`;
+        } else {
+            window.location.href = '/map';
+        }
+    }
+
+    document.getElementById('home-search-input').addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') executeSearch();
+    });
+
+    async function toggleSave(propertyId, btn) {
+        try {
+            const response = await fetch(`/toggle_save/${propertyId}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' }
+            });
+            const data = await response.json();
+
+            if (data.status === 'success') {
+                const icon = btn.querySelector('i');
+                if (data.action === 'added') {
+                    btn.classList.add('text-rose-500');
+                    btn.classList.remove('text-white', 'hover:bg-white/20');
+                    icon.classList.add('fill-current');
+                } else {
+                    btn.classList.remove('text-rose-500', 'fill-current');
+                    btn.classList.add('text-white', 'hover:bg-white/20');
+                    icon.classList.remove('fill-current');
+                }
+            } else if (response.status === 401) {
+                window.location.href = '/login';
+            }
+        } catch (error) {
+            console.error('Error toggling save:', error);
+        }
+    }
+
+    // Initialize Lucide icons for this page specifically if needed
+    lucide.createIcons();
+</script>
+{% endblock %}

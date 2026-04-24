@@ -1,235 +1,386 @@
 {% extends 'base.html' %}
 
-{% block title %}Property Map - Real Estate{% endblock %}
+{% block title %}Property Map - دليلك{% endblock %}
 
 {% block extra_head %}
 <!-- Leaflet CSS -->
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
 <style>
-    #map { height: 100vh; }
-    .custom-popup .leaflet-popup-content-wrapper {
-        padding: 0;
+    #map {
+        height: 100%;
+        width: 100%;
+    }
+
+    .custom-popup .leaflet-popup-content-wrapper { padding: 0; overflow: hidden; border-radius: 12px; background: #ffffff; border: 1px solid var(--border-primary); color: var(--text-primary); box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.1); }
+    .dark .custom-popup .leaflet-popup-content-wrapper { background: #1e293b; border-color: #334155; }
+    .custom-popup .leaflet-popup-content { margin: 0; width: 280px !important; }
+    .custom-popup .leaflet-popup-tip-container { display: none; }
+    .gallery-btn { opacity: 0; transition: opacity 0.2s; }
+    .group:hover .gallery-btn { opacity: 1; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Floating Sidebar Styles */
+    .map-sidebar {
+        position: absolute;
+        top: 20px;
+        left: 20px;
+        bottom: 20px;
+        width: 420px;
+        z-index: 1000;
+        background: rgba(15, 23, 42, 0.85); /* Dark slate with transparency */
+        backdrop-filter: blur(16px);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 32px;
+        display: flex;
+        flex-direction: column;
         overflow: hidden;
+        box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+    }
+
+    .property-card-v2 {
+        background: rgba(51, 65, 85, 0.4);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+        border-radius: 24px;
+        overflow: hidden;
+        transition: all 0.3s ease;
+    }
+    .property-card-v2:hover {
+        transform: translateY(-4px);
+        background: rgba(51, 65, 85, 0.6);
+        border-color: rgba(59, 130, 246, 0.3);
+    }
+
+    .stat-divider {
+        width: 1px;
+        height: 12px;
+        background: rgba(255, 255, 255, 0.1);
+    }
+
+    /* Custom Map Marker Pin */
+    .pin-marker {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .pin-marker:hover {
+        transform: translateY(-8px) scale(1.1);
+        z-index: 1000 !important;
+    }
+    .pin-body {
+        background: #1e293b;
+        color: white;
+        padding: 6px 10px;
         border-radius: 12px;
+        font-weight: 800;
+        font-size: 12px;
+        border: 2px solid white;
+        white-space: nowrap;
+        box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1);
+        position: relative;
+        z-index: 2;
     }
-    .custom-popup .leaflet-popup-content {
-        margin: 0;
-        width: 280px !important;
+    .pin-tail {
+        width: 0;
+        height: 0;
+        border-left: 8px solid transparent;
+        border-right: 8px solid transparent;
+        border-top: 10px solid white;
+        margin-top: -2px;
+        filter: drop-shadow(0 4px 3px rgb(0 0 0 / 0.07));
     }
-    .custom-popup .leaflet-popup-tip-container {
-        display: none;
+    
+    .pin-marker.buy .pin-body { background: #10b981; border-color: #10b981; }
+    .pin-marker.buy .pin-tail { border-top-color: #10b981; }
+    
+    .pin-marker.rent .pin-body { background: #3b82f6; border-color: #3b82f6; }
+    .pin-marker.rent .pin-tail { border-top-color: #3b82f6; }
+
+    /* Pulse effect for better visibility */
+    .pin-marker::after {
+        content: '';
+        position: absolute;
+        bottom: -4px;
+        width: 8px;
+        height: 8px;
+        background: rgba(0,0,0,0.3);
+        border-radius: 50%;
+        transform: scaleX(2);
+        z-index: 1;
     }
-    .gallery-btn {
+
+    /* Chatbot Styles */
+    #chatbot-window { transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); transform-origin: bottom right; }
+    #chatbot-window.hidden { display: none; opacity: 0; transform: scale(0.95) translateY(10px); }
+    #chatbot-window.active { display: flex; opacity: 1; transform: scale(1) translateY(0); }
+    .chat-message { max-width: 85%; margin-bottom: 12px; padding: 10px 14px; border-radius: 16px; font-size: 13px; line-height: 1.5; animation: message-in 0.3s ease-out forwards; }
+    @keyframes message-in { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+    #filter-dropdown {
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        transform-origin: top center;
+    }
+    #filter-dropdown.hidden {
         opacity: 0;
-        transition: opacity 0.2s;
+        pointer-events: none;
+        transform: translate(-50%, -10px);
     }
-    .group:hover .gallery-btn {
+    #filter-dropdown.active {
         opacity: 1;
-    }
-    .no-scrollbar::-webkit-scrollbar {
-        display: none;
-    }
-    .no-scrollbar {
-        -ms-overflow-style: none;
-        scrollbar-width: none;
+        pointer-events: auto;
+        transform: translate(-50%, 0);
     }
 </style>
 {% endblock %}
 
 {% block content %}
-<div class="flex h-screen bg-[#0F172A] text-white overflow-hidden relative font-sans">
-    
-    <!-- Sidebar Filters -->
-    <div id="sidebar" class="absolute top-0 left-0 bottom-0 w-80 bg-[#1A202C]/95 backdrop-blur-md z-[1000] border-r border-slate-700/50 shadow-2xl p-6 flex flex-col transform transition-transform duration-300">
-        <div class="flex items-center gap-3 mb-8 pb-4 border-b border-slate-700">
-            <div class="w-10 h-10 bg-blue-600 rounded-xl flex items-center justify-center font-bold text-lg shadow-[0_0_15px_rgba(37,99,235,0.5)]">
-                RE
-            </div>
-            <div>
-                <h1 class="font-bold text-xl tracking-wide">Real Estate</h1>
-                <p class="text-xs text-slate-400">Discover properties in Cairo</p>
-            </div>
-        </div>
+<div class="h-screen flex flex-col bg-[var(--bg-primary)] text-[var(--text-primary)] overflow-hidden font-sans relative">
 
-        <div class="flex items-center gap-2 font-semibold text-lg mb-6">
-            <i data-lucide="filter" class="text-blue-500 w-5 h-5"></i>
-            Filters
-        </div>
+    <!-- Top Navigation & Search Engine -->
+    <header class="h-16 flex-shrink-0 flex items-center justify-between px-6 bg-[var(--nav-bg)] border-b border-[var(--border-primary)] z-[2000] shadow-sm relative">
+        <div class="flex items-center gap-6 flex-1">
+            <a href="/" class="flex items-center gap-3">
+                <div class="logo-bright-effect">
+                    <img src="/static/logo.png" alt="Dalilak Logo" class="w-10 h-10 object-contain rounded-xl overflow-hidden shadow-sm">
+                </div>
+                <span data-i18n="nav-logo" class="font-bold text-lg hidden md:block">دليلك</span>
+            </a>
 
-        <!-- Property Type Filter -->
-        <div class="mb-8">
-            <label class="text-sm font-medium text-slate-300 mb-3 block">Property Type</label>
-            <div class="flex bg-slate-800 p-1 rounded-xl">
-                <button 
-                  onclick="setFilterMode('all')"
-                  id="filter-all"
-                  class="filter-btn flex-1 py-2 text-xs font-semibold rounded-lg transition-colors bg-blue-600 shadow-md text-white"
-                >
-                  All
+            <!-- Search Engine -->
+            <div class="flex-1 max-w-xl flex items-center bg-slate-900/40 backdrop-blur-xl border border-white/5 rounded-2xl p-1 shadow-2xl">
+                <div class="flex-1 flex items-center px-4 gap-3">
+                    <i data-lucide="search" class="w-4 h-4 text-slate-400"></i>
+                    <input type="text" id="map-search-input" data-i18n-placeholder="map-search-placeholder" placeholder="Search a city e.g. New Cairo..." class="bg-transparent border-none outline-none text-sm w-full text-white placeholder-slate-500 font-medium py-2">
+                </div>
+                <div class="w-px h-6 bg-white/10 my-auto"></div>
+                <button onclick="toggleFilters()" class="p-2.5 text-slate-400 hover:text-white transition-all hover:scale-110">
+                    <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
                 </button>
-                <button 
-                  onclick="setFilterMode('buy')"
-                  id="filter-buy"
-                  class="filter-btn flex-1 py-2 text-xs font-semibold rounded-lg transition-colors text-slate-400 hover:text-white"
-                >
-                  Buy
-                </button>
-                <button 
-                  onclick="setFilterMode('rent')"
-                  id="filter-rent"
-                  class="filter-btn flex-1 py-2 text-xs font-semibold rounded-lg transition-colors text-slate-400 hover:text-white"
-                >
-                  Rent
+                <button onclick="updateFilters()" data-i18n="search-btn" class="px-5 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-sm font-bold shadow-lg shadow-blue-500/20 active:scale-95 transition-all ml-1">
+                    Search
                 </button>
             </div>
         </div>
 
-        <!-- Price Slider -->
-        <div class="mb-8">
-            <label class="text-sm font-medium text-slate-300 mb-3 flex justify-between">
-                Max Price
-                <span id="price-display" class="text-blue-400 font-bold">20,000,000 EGP</span>
-            </label>
-            <input 
-                id="price-slider"
-                type="range" 
-                min="5000" 
-                max="20000000" 
-                step="50000"
-                value="20000000" 
-                oninput="updatePrice(this.value)"
-                class="w-full h-2 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-blue-500"
-            />
-            <div class="flex justify-between text-[10px] text-slate-500 mt-2 font-medium">
-                <span>5K EGP</span>
-                <span>20M EGP</span>
-            </div>
-        </div>
-
-        <div class="mt-auto pt-6 border-t border-slate-700">
+        <div class="flex items-center gap-3 justify-end flex-shrink-0">
             {% if current_user.is_authenticated %}
-            <div class="flex items-center gap-3 mb-6 p-3 bg-slate-800/40 rounded-xl border border-slate-700/50">
-                <div class="w-10 h-10 rounded-full bg-blue-500/20 flex items-center justify-center border border-blue-500/30">
-                    <i data-lucide="user" class="w-5 h-5 text-blue-400"></i>
-                </div>
-                <div class="overflow-hidden">
-                    <p class="text-xs text-slate-400 font-medium">Welcome back</p>
-                    <p class="text-sm font-bold text-white truncate">{{ current_user.full_name }}</p>
-                </div>
-            </div>
-
-            <div class="bg-slate-800/50 rounded-xl p-4 mb-4 border border-slate-700/50">
-                <p class="text-sm font-medium text-slate-300 mb-2">Legend</p>
-                <div class="flex items-center gap-3 mb-2">
-                    <img src="https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-green.png" class="h-5" alt="buy" />
-                    <span class="text-xs text-slate-400">For Sale</span>
-                </div>
-                <div class="flex items-center gap-3">
-                    <img src="https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-blue.png" class="h-5" alt="rent" />
-                    <span class="text-xs text-slate-400">For Rent</span>
-                </div>
-            </div>
-            
-            <button onclick="openSubmitModal()" class="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white transition-colors font-bold text-sm shadow-lg shadow-emerald-900/20 mb-4">
+            <a href="/submit-property" data-i18n="submit-property-btn" class="hidden md:flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white transition-colors font-bold text-sm shadow-md shadow-emerald-600/20">
                 <i data-lucide="plus-circle" class="w-4 h-4"></i> Submit Property
-            </button>
-            
-            <a href="/logout" class="w-full flex items-center justify-center gap-2 py-3 rounded-xl border border-red-500/30 text-red-400 hover:bg-red-500/10 transition-colors font-medium text-sm">
-                <i data-lucide="log-out" class="w-4 h-4"></i> Logout
             </a>
-            {% else %}
-            <a href="/login" class="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white transition-colors font-bold text-sm shadow-lg shadow-blue-900/20 mb-4">
-                <i data-lucide="log-in" class="w-4 h-4"></i> Sign In
-            </a>
-            <a href="/signup" class="w-full flex items-center justify-center gap-2 py-3 rounded-xl border border-slate-700 text-slate-300 hover:bg-slate-800 transition-colors font-medium text-sm">
-                Register Account
-            </a>
-            {% endif %}
-        </div>
-    </div>
-
-    <!-- Map Area -->
-    <div class="flex-1 ml-80 h-full relative z-0">
-        <div id="map"></div>
-        
-        <!-- Top right floating info -->
-        <div class="absolute top-6 right-6 z-[1000] bg-white/90 backdrop-blur-sm rounded-xl px-4 py-2 shadow-lg border border-white/20">
-            <p class="text-xs font-bold text-slate-800">
-                Showing <span id="property-count" class="text-blue-600">0</span> properties
-            </p>
-        </div>
-    </div>
-    <!-- Property Submission Modal -->
-    <div id="submit-modal" class="fixed inset-0 z-[2000] hidden flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-in fade-in duration-300">
-        <div class="bg-[#1A202C] w-full max-w-lg rounded-2xl border border-slate-700 shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
-            <div class="p-6 border-b border-slate-700 flex justify-between items-center bg-slate-800/50">
-                <h2 class="text-xl font-bold flex items-center gap-2">
-                    <i data-lucide="home" class="text-emerald-500"></i> Submit New Property
-                </h2>
-                <button onclick="closeSubmitModal()" class="text-slate-400 hover:text-white transition-colors">
-                    <i data-lucide="x" class="w-6 h-6"></i>
+            <div class="relative">
+                <button onclick="document.getElementById('profile-dropdown').classList.toggle('hidden')" class="flex items-center gap-2 p-1.5 pr-3 bg-slate-800/10 dark:bg-slate-800/40 rounded-xl border border-[var(--border-primary)] hover:bg-slate-800/20 transition-all focus:outline-none">
+                    <div class="w-8 h-8 rounded-full bg-blue-500/10 flex items-center justify-center border border-blue-500/30">
+                        <i data-lucide="user" class="w-4 h-4 text-blue-500"></i>
+                    </div>
+                    <span class="text-sm font-bold truncate max-w-[100px]">{{ current_user.full_name }}</span>
                 </button>
+                <div id="profile-dropdown" class="absolute right-0 top-full mt-2 w-48 bg-[var(--nav-bg)] border border-[var(--border-primary)] rounded-xl shadow-xl py-2 hidden z-50">
+                    <a href="/profile" class="flex items-center gap-2 px-4 py-2 hover:bg-slate-800/10 text-sm font-medium"><i data-lucide="user" class="w-4 h-4"></i> Profile</a>
+                    <a href="/logout" class="flex items-center gap-2 px-4 py-2 hover:bg-red-500/10 text-red-500 text-sm font-medium"><i data-lucide="log-out" class="w-4 h-4"></i> Logout</a>
+                </div>
+            </div>
+            {% else %}
+            <a href="/login" data-i18n="signin" class="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-lg shadow-blue-500/20">Sign In</a>
+            {% endif %}
+            
+            <!-- Language Toggle -->
+            <div onclick="toggleLanguage()"
+                class="flex items-center gap-2 bg-slate-800/10 dark:bg-slate-800/40 border border-[var(--border-primary)] rounded-lg px-3 py-1.5 hover:bg-slate-800/20 dark:hover:bg-slate-800/60 transition-colors cursor-pointer group">
+                <i data-lucide="globe"
+                    class="w-4 h-4 text-[var(--text-secondary)] group-hover:text-blue-400 transition-colors"></i>
+                <span data-lang-name class="text-xs font-bold text-[var(--text-secondary)]">English</span>
             </div>
             
-            <form action="/submit-property" method="POST" enctype="multipart/form-data" class="p-6 overflow-y-auto space-y-4">
-                <div class="grid grid-cols-2 gap-4">
-                    <div class="col-span-2">
-                        <label class="block text-xs font-semibold text-slate-400 uppercase mb-1">Property Title</label>
-                        <input type="text" name="title" required placeholder="Luxury Apartment in New Cairo" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-4 py-2.5 text-sm focus:ring-2 focus:ring-emerald-500 outline-none">
+            <button onclick="toggleChatbot()" class="w-10 h-10 rounded-xl bg-blue-600/20 hover:bg-blue-600/30 text-blue-500 flex items-center justify-center border border-blue-500/30 transition-all ml-2" title="Chat with our assistant">
+                <i data-lucide="bot" class="w-5 h-5"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- Dropdown Filters Panel -->
+    <div id="filter-dropdown" class="hidden absolute top-[70px] left-1/2 -translate-x-1/2 w-[95%] max-w-6xl bg-slate-900/90 backdrop-blur-3xl border border-white/10 z-[1900] shadow-[0_30px_100px_rgba(0,0,0,0.5)] rounded-3xl p-8 overflow-hidden">
+        <div class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-8">
+            <!-- City -->
+            <div class="space-y-3">
+                <label data-i18n="filter-city-label" class="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-2">
+                    <i data-lucide="map-pin" class="w-3 h-3 text-blue-500"></i> City
+                </label>
+                <div class="relative">
+                    <select id="city-filter" onchange="updateFilters()" class="w-full bg-slate-800/50 border border-white/5 rounded-xl px-4 py-2.5 text-xs focus:ring-2 focus:ring-blue-500 outline-none text-white appearance-none transition-all">
+                        <option value="all" data-i18n="filter-city-all">All Cities</option>
+                        {% for city in cities %}
+                        {% set city_key = 'city-' + city.lower().replace(' ', '-') %}
+                        <option value="{{ city }}" data-i18n="{{ city_key }}" {% if request.args.get('city') == city %}selected{% endif %}>{{ city }}</option>
+                        {% endfor %}
+                    </select>
+                    <i data-lucide="chevron-down" class="absolute right-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400 pointer-events-none"></i>
+                </div>
+            </div>
+
+            <!-- Filter Type -->
+            <div class="space-y-3">
+                <label data-i18n="filter-type-label" class="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-2">
+                    <i data-lucide="home" class="w-3 h-3 text-blue-500"></i> Property Type
+                </label>
+                <div class="grid grid-cols-3 gap-1 bg-slate-800/50 p-1 rounded-xl border border-white/5">
+                    <button onclick="setFilterMode('all')" id="filter-all" data-i18n="filter-all" class="filter-btn py-2 text-xs font-bold rounded-lg transition-all active:scale-95">All</button>
+                    <button onclick="setFilterMode('buy')" id="filter-buy" data-i18n="filter-buy" class="filter-btn py-2 text-xs font-bold rounded-lg transition-all active:scale-95">Buy</button>
+                    <button onclick="setFilterMode('rent')" id="filter-rent" data-i18n="filter-rent" class="filter-btn py-2 text-xs font-bold rounded-lg transition-all active:scale-95">Rent</button>
+                </div>
+            </div>
+
+            <!-- Price -->
+            <div class="space-y-3">
+                <label data-i18n="filter-price-label" class="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-2">
+                    <i data-lucide="dollar-sign" class="w-3 h-3 text-blue-500"></i> Price Range
+                </label>
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="relative">
+                        <span data-i18n="filter-price-min-placeholder" class="absolute left-3 top-1/2 -translate-y-1/2 text-[10px] font-bold text-slate-500">Min</span>
+                        <input id="price-min" type="number" oninput="updateFilters()" class="w-full bg-slate-800/50 border border-white/5 rounded-xl pl-10 pr-3 py-2.5 text-xs focus:ring-2 focus:ring-blue-500 outline-none text-white transition-all">
                     </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-400 uppercase mb-1">Price (with currency)</label>
-                        <input type="text" name="price" required placeholder="5,000,000 EGP" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-4 py-2.5 text-sm focus:ring-2 focus:ring-emerald-500 outline-none">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-400 uppercase mb-1">Listing Type</label>
-                        <select name="listing_type" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-4 py-2.5 text-sm focus:ring-2 focus:ring-emerald-500 outline-none">
-                            <option value="buy">For Sale</option>
-                            <option value="rent">For Rent</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-400 uppercase mb-1">Location (Lat, Lng)</label>
-                        <input type="text" name="location" id="modal-latlng" required readonly placeholder="30.044, 31.235" class="w-full bg-slate-900/50 border border-slate-700 rounded-lg px-4 py-2.5 text-sm text-slate-400 cursor-not-allowed">
-                        <p class="text-[10px] text-slate-500 mt-1">Right-click on map to set location</p>
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-400 uppercase mb-1">Area (sqm)</label>
-                        <input type="text" name="area" placeholder="150 sqm" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-4 py-2.5 text-sm focus:ring-2 focus:ring-emerald-500 outline-none">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-400 uppercase mb-1">Bedrooms</label>
-                        <input type="number" name="bedrooms" placeholder="3" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-4 py-2.5 text-sm focus:ring-2 focus:ring-emerald-500 outline-none">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-400 uppercase mb-1">Bathrooms</label>
-                        <input type="number" name="bathrooms" placeholder="2" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-4 py-2.5 text-sm focus:ring-2 focus:ring-emerald-500 outline-none">
-                    </div>
-                    <div class="col-span-2">
-                        <label class="block text-xs font-semibold text-slate-400 uppercase mb-1">Contact Email</label>
-                        <input type="email" name="contact_email" value="{{ current_user.email }}" placeholder="your@email.com" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-4 py-2.5 text-sm focus:ring-2 focus:ring-emerald-500 outline-none">
-                    </div>
-                    <div class="col-span-2">
-                        <label class="block text-xs font-semibold text-slate-400 uppercase mb-1">Upload Images</label>
-                        <div id="image-uploads-container" class="space-y-2">
-                            <div class="flex gap-2">
-                                <input type="file" name="images" accept="image/*" class="flex-1 bg-slate-800 border border-slate-700 rounded-lg px-4 py-2.5 text-sm focus:ring-2 focus:ring-emerald-500 outline-none file:mr-4 file:py-1 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-semibold file:bg-blue-600 file:text-white hover:file:bg-blue-700 cursor-pointer">
-                                <button type="button" onclick="addImageUploadField()" class="bg-slate-700 hover:bg-slate-600 p-2.5 rounded-lg text-white transition-colors">
-                                    <i data-lucide="plus" class="w-5 h-5"></i>
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col-span-2">
-                        <label class="block text-xs font-semibold text-slate-400 uppercase mb-1">Description</label>
-                        <textarea name="description" rows="3" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-4 py-2.5 text-sm focus:ring-2 focus:ring-emerald-500 outline-none resize-none" placeholder="Describe your property..."></textarea>
+                    <div class="relative">
+                        <span data-i18n="filter-price-max-placeholder" class="absolute left-3 top-1/2 -translate-y-1/2 text-[10px] font-bold text-slate-500">Max</span>
+                        <input id="price-max" type="number" oninput="updateFilters()" class="w-full bg-slate-800/50 border border-white/5 rounded-xl pl-10 pr-3 py-2.5 text-xs focus:ring-2 focus:ring-blue-500 outline-none text-white transition-all">
                     </div>
                 </div>
-                
-                <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 py-3 rounded-xl font-bold text-white transition-all shadow-lg shadow-emerald-900/20 mt-4 flex items-center justify-center gap-2">
-                    <i data-lucide="send"></i> Submit for Approval
+            </div>
+
+            <!-- Area -->
+            <div class="space-y-3">
+                <label data-i18n="filter-area-label" class="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-2">
+                    <i data-lucide="maximize" class="w-3 h-3 text-blue-500"></i> Area (sqm)
+                </label>
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="relative">
+                        <span data-i18n="filter-price-min-placeholder" class="absolute left-3 top-1/2 -translate-y-1/2 text-[10px] font-bold text-slate-500">Min</span>
+                        <input id="area-min" type="number" oninput="updateFilters()" class="w-full bg-slate-800/50 border border-white/5 rounded-xl pl-10 pr-3 py-2.5 text-xs focus:ring-2 focus:ring-blue-500 outline-none text-white transition-all">
+                    </div>
+                    <div class="relative">
+                        <span data-i18n="filter-price-max-placeholder" class="absolute left-3 top-1/2 -translate-y-1/2 text-[10px] font-bold text-slate-500">Max</span>
+                        <input id="area-max" type="number" oninput="updateFilters()" class="w-full bg-slate-800/50 border border-white/5 rounded-xl pl-10 pr-3 py-2.5 text-xs focus:ring-2 focus:ring-blue-500 outline-none text-white transition-all">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Rooms -->
+            <div class="space-y-3">
+                <label data-i18n="filter-capacity-label" class="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-2">
+                    <i data-lucide="bed" class="w-3 h-3 text-blue-500"></i> Capacity
+                </label>
+                <div class="grid grid-cols-2 gap-3">
+                    <select id="bedrooms-filter" onchange="updateFilters()" class="w-full bg-slate-800/50 border border-white/5 rounded-xl px-4 py-2.5 text-xs focus:ring-2 focus:ring-blue-500 outline-none text-white appearance-none transition-all">
+                        <option value="0" data-i18n="filter-beds-any">Beds: Any</option><option value="1">1+</option><option value="2">2+</option><option value="3">3+</option><option value="4">4+</option>
+                    </select>
+                    <select id="bathrooms-filter" onchange="updateFilters()" class="w-full bg-slate-800/50 border border-white/5 rounded-xl px-4 py-2.5 text-xs focus:ring-2 focus:ring-blue-500 outline-none text-white appearance-none transition-all">
+                        <option value="0" data-i18n="filter-baths-any">Baths: Any</option><option value="1">1+</option><option value="2">2+</option><option value="3">3+</option>
+                    </select>
+                </div>
+            </div>
+            
+            <!-- Amenities -->
+            <div class="col-span-1 md:col-span-3 lg:col-span-5 space-y-4">
+                <label data-i18n="filter-amenities-label" class="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-2">
+                    <i data-lucide="sparkles" class="w-3 h-3 text-blue-500"></i> Features & Amenities
+                </label>
+                <div class="flex flex-wrap gap-2">
+                    {% for tag in ['parking', 'pool', 'private garden', 'smart home', 'air conditioner'] %}
+                    <label class="flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-800/30 border border-white/5 hover:border-blue-500/50 cursor-pointer group transition-all has-[:checked]:bg-blue-600/20 has-[:checked]:border-blue-500">
+                        <input type="checkbox" name="tags" value="{{ tag }}" onchange="updateFilters()" class="tag-checkbox hidden">
+                        <span class="text-xs font-bold text-slate-400 group-hover:text-white transition-colors capitalize">{{ tag }}</span>
+                    </label>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="col-span-1 md:col-span-3 lg:col-span-5 flex items-end justify-end gap-3">
+                <button onclick="toggleFilters()" data-i18n="filter-close" class="px-6 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-white font-bold text-xs transition-all border border-white/5">
+                    Close
                 </button>
-            </form>
+                <button onclick="saveCurrentSearch()" data-i18n="filter-save" class="flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white shadow-lg shadow-blue-500/20 transition-all font-bold text-xs">
+                    <i data-lucide="save" class="w-3.5 h-3.5"></i> Save
+                </button>
+            </div>
+        </div>
+        
+        <!-- Decorative subtle gradient glow -->
+        <div class="absolute -top-24 -left-24 w-48 h-48 bg-blue-600/20 blur-[100px] rounded-full"></div>
+        <div class="absolute -bottom-24 -right-24 w-48 h-48 bg-blue-600/10 blur-[100px] rounded-full"></div>
+    </div>
+
+    <!-- Main Content Area -->
+    <div class="flex-1 relative overflow-hidden">
+        
+        <!-- Map -->
+        <div id="map" class="absolute inset-0"></div>
+
+        <!-- Floating Sidebar -->
+        <aside class="map-sidebar flex flex-col">
+            <!-- Header for List -->
+            <div class="p-6 pb-2">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-xl font-bold text-white flex items-baseline gap-2">
+                        <span id="property-count" class="text-white">0</span> 
+                        <span id="map-sidebar-title" class="text-slate-400 text-lg font-medium">Homes for Sale</span>
+                    </h2>
+                    <div class="flex items-center gap-1 text-slate-400 text-xs cursor-pointer group">
+                        <span data-i18n="sort-by">Sort by:</span> <span data-i18n="sort-newest" class="text-blue-400 font-bold group-hover:text-blue-300">Newest</span>
+                        <i data-lucide="chevron-down" class="w-3 h-3 text-blue-400"></i>
+                    </div>
+                </div>
+
+                <!-- Fast Filters Pills -->
+                <div class="flex items-center gap-2 mb-6">
+                    <button data-i18n="filter-price" class="px-4 py-2 bg-slate-800 text-slate-300 text-xs font-bold rounded-xl border border-white/5 hover:border-white/10 transition-all flex items-center gap-2">
+                        Price <i data-lucide="chevron-down" class="w-3 h-3"></i>
+                    </button>
+                    <button data-i18n="filter-any-bed-bath" class="px-4 py-2 bg-blue-600 text-white text-xs font-bold rounded-xl border border-blue-500/50 shadow-lg shadow-blue-600/20 transition-all flex items-center gap-2">
+                        Any Bed/Bath <i data-lucide="x" class="w-3 h-3"></i>
+                    </button>
+                    <button data-i18n="filter-home-type" class="px-4 py-2 bg-slate-800 text-slate-300 text-xs font-bold rounded-xl border border-white/5 hover:border-white/10 transition-all flex items-center gap-2">
+                        Home Type
+                    </button>
+                </div>
+            </div>
+
+            <!-- Scrollable Cards Container -->
+            <div id="property-list-container" class="flex-1 overflow-y-auto px-6 pb-6 space-y-6 no-scrollbar">
+                <!-- Cards will be dynamically injected here -->
+            </div>
+        </aside>
+
+    </div>
+
+    <!-- Modals & Overlays -->
+    
+
+
+    <!-- Chatbot Window -->
+    <div id="chatbot-window" class="fixed bottom-6 right-6 w-[350px] h-[500px] bg-[var(--nav-bg)] backdrop-blur-xl border border-[var(--border-primary)] shadow-2xl rounded-2xl z-[3000] hidden flex-col overflow-hidden">
+        <div class="p-4 bg-slate-800/10 dark:bg-slate-800/80 border-b border-[var(--border-primary)] flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 bg-blue-600/10 rounded-xl flex items-center justify-center border border-blue-500/30">
+                    <i data-lucide="sparkles" class="w-5 h-5 text-blue-500"></i>
+                </div>
+                <div>
+                    <h3 class="font-bold text-sm text-[var(--text-primary)]">دليلك Assistant</h3>
+                    <div class="flex items-center gap-1.5"><span class="w-1.5 h-1.5 bg-emerald-500 rounded-full animate-pulse"></span></div>
+                </div>
+            </div>
+            <button onclick="toggleChatbot()" class="text-[var(--text-secondary)] hover:text-[var(--text-primary)]"><i data-lucide="x" class="w-5 h-5"></i></button>
+        </div>
+        <div id="chat-messages" class="flex-1 p-4 overflow-y-auto space-y-4 no-scrollbar bg-slate-900/5 dark:bg-slate-900/40">
+            <div class="chat-message bg-white dark:bg-slate-800 text-[var(--text-primary)] self-start rounded-tl-none border border-[var(--border-primary)] shadow-sm">
+                Hello! How can I help you find your dream home?
+            </div>
+        </div>
+        <div class="p-4 border-t border-[var(--border-primary)] bg-white/20 dark:bg-slate-800/40">
+            <div class="flex gap-2">
+                <input type="text" id="chat-input" placeholder="Type your needs..." onkeypress="if(event.key === 'Enter') sendMessage()" class="flex-1 bg-slate-900/5 dark:bg-slate-900/50 border border-[var(--border-primary)] rounded-xl px-4 py-2 text-sm text-[var(--text-primary)] focus:outline-none">
+                <button onclick="sendMessage()" class="bg-blue-600 hover:bg-blue-700 w-10 h-10 rounded-xl flex items-center justify-center text-white shadow-lg"><i data-lucide="send" class="w-4 h-4"></i></button>
+            </div>
         </div>
     </div>
 </div>
@@ -239,214 +390,451 @@
 <!-- Leaflet JS -->
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <script>
-    const properties = {{ properties|tojson }};
-    let filterMode = 'all';
-    let maxPrice = 20000000;
+    const properties = JSON.parse('{{ properties | tojson | safe }}');
+    const citiesList = JSON.parse('{{ cities | tojson | safe }}');
+    const urlParams = new URLSearchParams(window.location.search);
+    
+    let filterMode = urlParams.get('type') || 'all';
+    let minPrice = parseInt(urlParams.get('min_price')) || 0;
+    let maxPrice = parseInt(urlParams.get('max_price')) || Infinity;
+    let minArea = parseInt(urlParams.get('min_area')) || 0;
+    let maxArea = parseInt(urlParams.get('max_area')) || Infinity;
+    let minBedrooms = parseInt(urlParams.get('min_beds')) || 0;
+    let minBathrooms = parseInt(urlParams.get('min_baths')) || 0;
+    let selectedTags = urlParams.getAll('tags') || [];
+    let cityFilter = urlParams.get('city') || 'all';
     let markers = [];
+    let currentFiltered = properties;
 
-    const map = L.map('map', { zoomControl: false }).setView([30.0444, 31.2357], 12);
-
-    // Street View Layer
-    const streetLayer = L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
-    });
-
-    // Google Satellite View
-    const satelliteLayer = L.tileLayer('https://mt1.google.com/vt/lyrs=s&x={x}&y={y}&z={z}', {
-        attribution: '&copy; Google'
-    });
-
-    // Google Hybrid View (Satellite + Labels)
-    const hybridLayer = L.tileLayer('https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}', {
-        attribution: '&copy; Google'
-    });
-
-    // Add default layer
-    hybridLayer.addTo(map);
-
-    // Layer Switcher
-    const baseMaps = {
-        "Street": streetLayer,
-        "Satellite": satelliteLayer,
-        "Hybrid": hybridLayer
+    const cityCoordinates = {
+        'Cairo': [30.0444, 31.2357],
+        'New Cairo': [30.0074, 31.4913],
+        '6th of October': [29.9711, 30.9333],
+        'New Administrative Capital': [30.0125, 31.7513],
+        'Mostakbal City': [30.1042, 31.6500],
+        'Ain Sokhna': [29.6105, 32.3275],
+        'North Coast': [30.9389, 28.7188],
+        'El Gouna': [27.3941, 33.6766],
+        'New Heliopolis': [30.1344, 31.6385],
+        'Nasr City': [30.0571, 31.3415],
+        'El Shorouk': [30.1415, 31.6288],
+        'Badr': [30.1348, 31.7392]
     };
 
-    L.control.layers(baseMaps, null, { position: 'bottomright' }).addTo(map);
+    const arabicCityMap = {
+        'القاهرة': 'Cairo',
+        'القاهرة الجديدة': 'New Cairo',
+        'التجمع': 'New Cairo',
+        'التجمع الخامس': 'New Cairo',
+        'أكتوبر': '6th of October',
+        'السادس من أكتوبر': '6th of October',
+        'العاصمة الإدارية': 'New Administrative Capital',
+        'العاصمة الادارية': 'New Administrative Capital',
+        'المستقبل': 'Mostakbal City',
+        'مدينة المستقبل': 'Mostakbal City',
+        'السخنة': 'Ain Sokhna',
+        'العين السخنة': 'Ain Sokhna',
+        'الساحل': 'North Coast',
+        'الساحل الشمالي': 'North Coast',
+        'الجونة': 'El Gouna',
+        'هليوبوليس الجديدة': 'New Heliopolis',
+        'مدينة نصر': 'Nasr City',
+        'الشروق': 'El Shorouk',
+        'بدر': 'Badr'
+    };
 
-    const buyIcon = L.icon({
-        iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-green.png',
-        shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png',
-        iconSize: [25, 41],
-        iconAnchor: [12, 41],
-        popupAnchor: [1, -34],
-        shadowSize: [41, 41]
-    });
-
-    const rentIcon = L.icon({
-        iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-blue.png',
-        shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png',
-        iconSize: [25, 41],
-        iconAnchor: [12, 41],
-        popupAnchor: [1, -34],
-        shadowSize: [41, 41]
-    });
-
-    function updateMarkers() {
-        // Clear existing markers
-        markers.forEach(m => map.removeLayer(m));
-        markers = [];
-
-        const filtered = properties.filter(p => {
-            if (filterMode !== 'all' && p.listing_type !== filterMode) return false;
-            const priceNum = parseInt(p.price.replace(/[^0-9]/g, ''), 10);
-            if (priceNum > maxPrice) return false;
-            return true;
-        });
-
-        document.getElementById('property-count').textContent = filtered.length;
-
-        filtered.forEach(p => {
-            const marker = L.marker(p.location, {
-                icon: p.listing_type === 'buy' ? buyIcon : rentIcon
-            }).addTo(map);
-
-            const popupContent = `
-                <div class="bg-white rounded-xl overflow-hidden shadow-xl border-0">
-                    <div class="h-48 w-full relative group">
-                        <div id="gallery-${p.id}" class="flex overflow-x-auto snap-x snap-mandatory h-full no-scrollbar relative scroll-smooth">
-                            ${p.images && p.images.length > 0 ? 
-                                p.images.map(img => `
-                                    <div class="flex-shrink-0 w-full h-full snap-center">
-                                        <img src="${img}" alt="${p.title}" class="w-full h-full object-cover">
-                                    </div>
-                                `).join('') : 
-                                `<div class="flex-shrink-0 w-full h-full snap-center">
-                                    <img src="${p.imageUrl}" alt="${p.title}" class="w-full h-full object-cover">
-                                </div>`
-                            }
-                        </div>
-                        
-                        ${p.images && p.images.length > 1 ? `
-                            <button onclick="scrollGallery(${p.id}, -1)" class="gallery-btn absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center bg-black/40 hover:bg-black/60 text-white rounded-full backdrop-blur-md z-20">
-                                <i data-lucide="chevron-left" class="w-5 h-5"></i>
-                            </button>
-                            <button onclick="scrollGallery(${p.id}, 1)" class="gallery-btn absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center bg-black/40 hover:bg-black/60 text-white rounded-full backdrop-blur-md z-20">
-                                <i data-lucide="chevron-right" class="w-5 h-5"></i>
-                            </button>
-                            
-                            <div class="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-1 z-20">
-                                ${p.images.map((_, i) => `
-                                    <div class="w-1.5 h-1.5 rounded-full ${i === 0 ? 'bg-white' : 'bg-white/40'}"></div>
-                                `).join('')}
-                            </div>
-                        ` : ''}
-
-                        <div class="absolute top-3 left-3 flex gap-2 z-10">
-                            <span class="px-2 py-1 text-[10px] uppercase tracking-wider font-bold rounded-md shadow-sm text-white ${p.listing_type === 'buy' ? 'bg-emerald-500' : 'bg-blue-500'}">
-                                For ${p.listing_type}
-                            </span>
-                        </div>
-                    </div>
-                    <div class="p-4">
-                        <h3 class="font-bold text-[#1e293b] text-base leading-tight mb-1">${p.title}</h3>
-                        <div class="flex items-center gap-1 text-slate-500 text-xs mb-3">
-                            <span class="w-3 h-3 text-slate-400"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-map-pin w-3 h-3"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg></span> Cairo
-                        </div>
-                        <p class="font-extrabold text-[#3b82f6] text-lg mb-3">${p.price}</p>
-                        <p class="text-slate-600 text-xs line-clamp-2 mb-4">
-                            ${p.description}
-                        </p>
-                        <div class="space-y-2 border-t border-slate-100 pt-3">
-                            <div class="flex items-center gap-2 text-xs text-slate-600">
-                                <span class="w-3.5 h-3.5 text-slate-400"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-mail w-3.5 h-3.5"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg></span> ${p.contactEmail}
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            `;
-            marker.bindPopup(popupContent, { className: 'custom-popup' });
-            markers.push(marker);
-        });
+    function toggleFilters() {
+        const dd = document.getElementById('filter-dropdown');
+        if(dd.classList.contains('hidden')) {
+            dd.classList.remove('hidden');
+            setTimeout(() => dd.classList.add('active'), 10);
+        } else {
+            dd.classList.remove('active');
+            setTimeout(() => dd.classList.add('hidden'), 300);
+        }
     }
+
+
+    
+    // Chatbot functions
+    function toggleChatbot() {
+        const cw = document.getElementById('chatbot-window');
+        if(cw.classList.contains('hidden')) {
+            cw.classList.remove('hidden');
+            setTimeout(() => { cw.classList.add('active'); lucide.createIcons(); }, 10);
+        } else {
+            cw.classList.remove('active');
+            setTimeout(() => cw.classList.add('hidden'), 300);
+        }
+    }
+
+    async function sendMessage() {
+        const inp = document.getElementById('chat-input');
+        const msg = inp.value.trim();
+        if(!msg) return;
+        inp.value = '';
+        const chats = document.getElementById('chat-messages');
+        const usrDiv = document.createElement('div');
+        usrDiv.className = "chat-message bg-blue-600 text-white self-end ml-auto rounded-tr-none shadow-md shadow-blue-900/10 text-right";
+        usrDiv.textContent = msg;
+        chats.appendChild(usrDiv);
+        chats.scrollTop = chats.scrollHeight;
+        
+        try {
+            const resp = await fetch('/chat', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({message:msg, history:[]})});
+            const data = await resp.json();
+            if(data.response) {
+                const asDiv = document.createElement('div');
+                asDiv.className = "chat-message bg-white dark:bg-slate-800 text-[var(--text-primary)] self-start mr-auto rounded-tl-none border border-[var(--border-primary)] text-left shadow-sm";
+                asDiv.innerHTML = window.DOMPurify ? window.DOMPurify.sanitize(window.marked.parse(data.response)) : data.response;
+                chats.appendChild(asDiv);
+                chats.scrollTop = chats.scrollHeight;
+            }
+        } catch(e) {}
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        if (urlParams.get('show_filters') === 'true') {
+            toggleFilters();
+        }
+        
+        // Sync search bar
+        const searchQ = urlParams.get('q');
+        if(searchQ) {
+            document.getElementById('map-search-input').value = searchQ;
+            cityFilter = 'all'; // handled by custom query logic below
+        }
+
+        if (minPrice > 0) document.getElementById('price-min').value = minPrice;
+        if (maxPrice !== Infinity) document.getElementById('price-max').value = maxPrice;
+        if (minArea > 0) document.getElementById('area-min').value = minArea;
+        if (maxArea !== Infinity) document.getElementById('area-max').value = maxArea;
+        if (minBedrooms > 0) document.getElementById('bedrooms-filter').value = minBedrooms;
+        if (minBathrooms > 0) document.getElementById('bathrooms-filter').value = minBathrooms;
+        
+        if (selectedTags.length > 0) {
+            document.querySelectorAll('.tag-checkbox').forEach(cb => {
+                if (selectedTags.includes(cb.value)) cb.checked = true;
+            });
+        }
+        
+        document.getElementById('map-search-input').addEventListener('input', updateFilters);
+
+        window.addEventListener('languageChanged', () => {
+            updateFilters();
+        });
+
+        setFilterMode(filterMode);
+    });
+
+    const map = L.map('map', { zoomControl: false }).setView([30.0444, 31.2357], 11);
+    L.control.zoom({ position: 'bottomright' }).addTo(map);
+
+    const hybridLayer = L.tileLayer('https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}', { attribution: '&copy; Google' }).addTo(map);
+
+    const buyIcon = null; // Replaced by custom pin markers
+    const rentIcon = null; 
 
     function setFilterMode(mode) {
         filterMode = mode;
         document.querySelectorAll('.filter-btn').forEach(btn => {
-            btn.classList.remove('bg-blue-600', 'bg-emerald-600', 'shadow-md', 'text-white');
+            btn.classList.remove('bg-blue-600', 'text-white', 'shadow-lg');
             btn.classList.add('text-slate-400', 'hover:text-white');
         });
-        
         const activeBtn = document.getElementById('filter-' + mode);
         activeBtn.classList.remove('text-slate-400', 'hover:text-white');
-        const colorClass = mode === 'buy' ? 'bg-emerald-600' : 'bg-blue-600';
-        activeBtn.classList.add(colorClass, 'shadow-md', 'text-white');
+        activeBtn.classList.add('bg-blue-600', 'text-white', 'shadow-lg');
+        updateFilters();
+    }
+
+    function updateFilters() {
+        minPrice = parseInt(document.getElementById('price-min').value) || 0;
+        maxPrice = parseInt(document.getElementById('price-max').value) || Infinity;
+        minArea = parseInt(document.getElementById('area-min').value) || 0;
+        maxArea = parseInt(document.getElementById('area-max').value) || Infinity;
+        minBedrooms = parseInt(document.getElementById('bedrooms-filter').value) || 0;
+        minBathrooms = parseInt(document.getElementById('bathrooms-filter').value) || 0;
+        cityFilter = document.getElementById('city-filter').value;
+        const searchTxt = document.getElementById('map-search-input').value.toLowerCase().trim();
         
-        updateMarkers();
-    }
+        selectedTags = Array.from(document.querySelectorAll('.tag-checkbox:checked')).map(cb => cb.value);
+        
+        const normalize = (txt) => {
+            if (!txt) return "";
+            return txt.toLowerCase()
+                .replace(/[أإآ]/g, 'ا')
+                .replace(/ة/g, 'ه')
+                .replace(/ى/g, 'ي')
+                .trim();
+        };
 
-    function updatePrice(val) {
-        maxPrice = Number(val);
-        document.getElementById('price-display').textContent = maxPrice.toLocaleString() + ' EGP';
-        updateMarkers();
-    }
+        const searchTxtNorm = normalize(searchTxt);
+        const tokens = searchTxtNorm.split(/\s+/).filter(t => t.length > 0);
 
-    function openSubmitModal() {
-        document.getElementById('submit-modal').classList.remove('hidden');
-    }
-
-    function closeSubmitModal() {
-        document.getElementById('submit-modal').classList.add('hidden');
-    }
-
-    function addImageUploadField() {
-        const container = document.getElementById('image-uploads-container');
-        const div = document.createElement('div');
-        div.className = 'flex gap-2 animate-in slide-in-from-top-2 duration-200';
-        div.innerHTML = `
-            <input type="file" name="images" accept="image/*" class="flex-1 bg-slate-800 border border-slate-700 rounded-lg px-4 py-2.5 text-sm focus:ring-2 focus:ring-emerald-500 outline-none file:mr-4 file:py-1 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-semibold file:bg-blue-600 file:text-white hover:file:bg-blue-700 cursor-pointer">
-            <button type="button" onclick="this.parentElement.remove()" class="bg-red-500/10 hover:bg-red-500/20 p-2.5 rounded-lg text-red-500 transition-colors">
-                <i data-lucide="trash-2" class="w-5 h-5"></i>
-            </button>
-        `;
-        container.appendChild(div);
-        lucide.createIcons();
-    }
-
-    function scrollGallery(propertyId, direction) {
-        const container = document.getElementById(`gallery-${propertyId}`);
-        if (container) {
-            const width = container.clientWidth;
-            container.scrollBy({ left: direction * width, behavior: 'smooth' });
+        currentFiltered = properties.filter(p => {
+            if (filterMode !== 'all' && p.listing_type !== filterMode) return false;
             
-            // Re-sync dots (simple version)
-            setTimeout(() => {
-                const index = Math.round(container.scrollLeft / width);
-                const dots = container.nextElementSibling.nextElementSibling.nextElementSibling.children;
-                if (dots) {
-                    Array.from(dots).forEach((dot, i) => {
-                        dot.className = `w-1.5 h-1.5 rounded-full ${i === index ? 'bg-white' : 'bg-white/40'}`;
-                    });
-                }
-            }, 500);
+            // Token-based Search
+            if (tokens.length > 0) {
+                const pTitle = normalize(p.title);
+                const pCity = normalize(p.city);
+                const pDesc = normalize(p.description);
+
+                const matchesAllTokens = tokens.every(token => {
+                    // Check direct match
+                    if (pTitle.includes(token) || pCity.includes(token) || pDesc.includes(token)) return true;
+
+                    // Check Arabic Mapping
+                    for (const [ar, en] of Object.entries(arabicCityMap)) {
+                        const arNorm = normalize(ar);
+                        if (arNorm.includes(token) || token.includes(arNorm)) {
+                            if (normalize(en) === pCity) return true;
+                        }
+                    }
+                    return false;
+                });
+                if (!matchesAllTokens) return false;
+            }
+            
+            if (cityFilter !== 'all' && p.city !== cityFilter) {
+                return false;
+            }
+
+            const priceNum = parseInt(p.price.replace(/[^0-9]/g, ''), 10);
+            if (priceNum < minPrice || priceNum > maxPrice) return false;
+
+            const areaValue = p.area ? parseInt(p.area.replace(/[^0-9]/g, ''), 10) : 0;
+            if (areaValue < minArea || areaValue > maxArea) return false;
+
+            if (p.bedrooms < minBedrooms) return false;
+            if (p.bathrooms < minBathrooms) return false;
+
+            if (selectedTags.length > 0) {
+                const pTags = p.tags || [];
+                if (!selectedTags.every(tag => pTags.includes(tag))) return false;
+            }
+            return true;
+        });
+
+        document.getElementById('property-count').textContent = currentFiltered.length;
+        
+        // Update Sidebar Title
+        const titleEl = document.getElementById('map-sidebar-title');
+        const lang = localStorage.getItem('language') || 'en';
+        if (filterMode === 'buy') titleEl.textContent = translations[lang]['sidebar-sale'];
+        else if (filterMode === 'rent') titleEl.textContent = translations[lang]['sidebar-rent'];
+        else titleEl.textContent = translations[lang]['sidebar-all'];
+
+        renderMarkers();
+        renderSidebarCards();
+    }
+
+    function renderMarkers() {
+        markers.forEach(m => map.removeLayer(m));
+        markers = [];
+        
+        let bounds = L.latLngBounds();
+        
+        currentFiltered.forEach(p => {
+            // Simplify price for marker (e.g. $2,450,000 -> $2.4M)
+            let shortPrice = p.price;
+            const priceNum = parseInt(p.price.replace(/[^0-9]/g, ''), 10);
+            if (priceNum >= 1000000) shortPrice = '$' + (priceNum / 1000000).toFixed(1) + 'M';
+            else if (priceNum >= 1000) shortPrice = '$' + (priceNum / 1000).toFixed(0) + 'K';
+
+            const customIcon = L.divIcon({
+                className: 'custom-div-icon',
+                html: `
+                    <div class="pin-marker ${p.listing_type}">
+                        <div class="pin-body">
+                            ${shortPrice}
+                        </div>
+                        <div class="pin-tail"></div>
+                    </div>
+                `,
+                iconSize: [70, 40],
+                iconAnchor: [35, 40],
+                popupAnchor: [0, -40]
+            });
+
+            const marker = L.marker(p.location, { icon: customIcon }).addTo(map);
+            if (p.location[0] !== 0 && p.location[1] !== 0) {
+                bounds.extend(p.location);
+            }
+            
+            const img = (p.images && p.images.length > 0) ? p.images[0] : (p.imageUrl || 'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&q=80&w=400');
+            const badgeColor = p.listing_type === 'buy' ? 'bg-emerald-500' : 'bg-blue-500';
+            
+            const popupHtml = `
+                <div class="flex flex-col w-full cursor-default overflow-hidden rounded-2xl bg-slate-900 text-white">
+                    <div class="h-40 w-full relative">
+                        <img src="${img}" class="w-full h-full object-cover" alt="${p.title}">
+                        <span class="absolute top-2 left-2 ${badgeColor} text-white text-[10px] uppercase font-black px-2 py-1 rounded shadow-lg backdrop-blur-sm">For ${p.listing_type}</span>
+                    </div>
+                    <div class="p-4 bg-slate-900">
+                        <p class="text-sm font-bold text-white mb-0.5 line-clamp-1">${p.title}</p>
+                        <p class="text-[10px] text-slate-400 mb-3 flex items-center gap-1"><i data-lucide="map-pin" class="w-3 h-3"></i> ${p.city}</p>
+                        
+                        <div class="flex justify-between items-center mb-4">
+                            <p class="text-lg font-black text-blue-400">${p.price}</p>
+                            <div class="flex items-center gap-1 px-2 py-0.5 bg-white/5 rounded border border-white/5">
+                                <i data-lucide="star" class="w-2.5 h-2.5 text-yellow-500 fill-current"></i>
+                                <span class="text-[10px] font-bold text-slate-300">4.9</span>
+                            </div>
+                        </div>
+
+                        <button onclick="window.location.href='/property/${p.id}'" class="w-full py-2 bg-blue-600 hover:bg-blue-500 text-white text-[10px] font-black rounded-xl transition-all shadow-lg shadow-blue-500/20 active:scale-95">
+                            VIEW DETAILS
+                        </button>
+                    </div>
+                </div>
+            `;
+            marker.bindPopup(popupHtml, { className: 'custom-popup', minWidth: 240 });
+            marker.on('popupopen', () => { lucide.createIcons(); });
+            markers.push(marker);
+        });
+
+        if (markers.length > 0 && bounds.isValid()) {
+            map.fitBounds(bounds, { padding: [50, 50], maxZoom: 14 });
         }
     }
 
-    // Refresh icons when popup opens
-    map.on('popupopen', function() {
-        lucide.createIcons();
-    });
-
-    // Right click to set location
-    map.on('contextmenu', function(e) {
-        const latlng = e.latlng.lat.toFixed(6) + ', ' + e.latlng.lng.toFixed(6);
-        const modalInput = document.getElementById('modal-latlng');
-        if (modalInput) {
-            modalInput.value = latlng;
-            openSubmitModal();
+    function renderSidebarCards() {
+        const container = document.getElementById('property-list-container');
+        container.innerHTML = '';
+        
+        if(currentFiltered.length === 0) {
+            container.innerHTML = `<div class="text-center py-20 text-slate-400 opacity-70">
+                <i data-lucide="search-x" class="w-16 h-16 mx-auto mb-4 text-slate-600"></i>
+                <p class="text-lg font-medium">No matches found</p>
+                <p class="text-xs uppercase tracking-widest mt-1">Try adjusting your filters</p>
+            </div>`;
+            lucide.createIcons();
+            return;
         }
-    });
 
-    // Initial markers load
-    updateMarkers();
+        currentFiltered.forEach(p => {
+            const card = document.createElement('div');
+            card.className = "property-card-v2 cursor-pointer group";
+            card.onclick = () => { panToProperty(p.location[0], p.location[1], true); };
+            
+            const img = (p.images && p.images.length > 0) ? p.images[0] : (p.imageUrl || 'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&q=80&w=400');
+            const rating = (Math.random() * (5.0 - 4.5) + 4.5).toFixed(1); // Generating a dummy rating for demonstration
+            
+            card.innerHTML = `
+                <div class="relative h-64 overflow-hidden">
+                    <img src="${img}" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" alt="${p.title}">
+                    
+                    <!-- Top Badges -->
+                    <div class="absolute top-4 left-4">
+                        <span class="bg-blue-600 text-white text-[10px] font-black px-3 py-1.5 rounded-lg shadow-xl uppercase tracking-wider">New Listing</span>
+                    </div>
+                    
+                    <button onclick="event.stopPropagation(); toggleSave(${p.id}, this)" class="absolute top-4 right-4 w-10 h-10 rounded-full bg-slate-900/40 backdrop-blur-md flex items-center justify-center text-white hover:bg-slate-900/60 transition-all border border-white/10 ${p.is_saved ? 'text-rose-500' : ''}">
+                        <i data-lucide="heart" class="w-5 h-5 ${p.is_saved ? 'fill-current':''}"></i>
+                    </button>
+
+                    <!-- Bottom Overlay -->
+                    <div class="absolute bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-slate-900/80 to-transparent">
+                        <p class="text-white text-xs font-semibold opacity-90 drop-shadow-md">Open House Sat 2-4pm</p>
+                    </div>
+                </div>
+
+                <div class="p-5">
+                    <div class="flex justify-between items-start mb-2">
+                        <h3 class="text-2xl font-black text-white">${p.price}</h3>
+                        <div class="flex items-center gap-1.5 px-2 py-1 bg-white/5 rounded-lg border border-white/5">
+                            <i data-lucide="star" class="w-3.5 h-3.5 text-yellow-500 fill-current"></i>
+                            <span class="text-xs font-bold text-slate-300">${rating}</span>
+                        </div>
+                    </div>
+                    
+                    <p class="text-sm text-slate-400 font-medium line-clamp-1 mb-4 flex items-center gap-2">
+                        <i data-lucide="map-pin" class="w-3.5 h-3.5 text-slate-500"></i> ${p.city}
+                    </p>
+
+                    <div class="h-px bg-white/5 w-full mb-4"></div>
+
+                    <div class="flex items-center gap-4 text-[11px] font-bold text-slate-400">
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="bed" class="w-4 h-4 text-slate-500"></i>
+                            <span data-i18n="unit-beds">${translations[localStorage.getItem('language') || 'en']['unit-beds']}</span>: <span>${p.bedrooms}</span>
+                        </div>
+                        <div class="stat-divider"></div>
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="bath" class="w-4 h-4 text-slate-500"></i>
+                            <span data-i18n="unit-baths">${translations[localStorage.getItem('language') || 'en']['unit-baths']}</span>: <span>${p.bathrooms}</span>
+                        </div>
+                        <div class="stat-divider"></div>
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="maximize" class="w-4 h-4 text-slate-500"></i>
+                            <span>${p.area || '0'}</span> <span data-i18n="unit-area">${translations[localStorage.getItem('language') || 'en']['unit-area']}</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+            container.appendChild(card);
+        });
+        lucide.createIcons();
+    }
+
+    function panToProperty(lat, lng, openPopup = false) {
+        map.setView([lat, lng], 16, { animate: true, duration: 1 });
+        if(openPopup) {
+            markers.forEach(m => {
+                const pos = m.getLatLng();
+                if(pos.lat === lat && pos.lng === lng) m.openPopup();
+            });
+        }
+    }
+
+    async function saveCurrentSearch() {
+        const isAuthenticated = JSON.parse('{{ "true" if current_user.is_authenticated else "false" }}');
+        if (!isAuthenticated) {
+            window.location.href = '/login';
+            return;
+        }
+        const name = prompt("Enter a name for this search:", "My Search Result");
+        if (!name) return;
+        const enableAlert = confirm("Would you like to follow this search and receive daily email alerts for new matching properties?");
+        const currentFilters = {
+            q: new URLSearchParams(window.location.search).get('q') || '',
+            type: filterMode, city: cityFilter, min_price: minPrice,
+            max_price: maxPrice === Infinity ? null : maxPrice, min_area: minArea,
+            max_area: maxArea === Infinity ? null : maxArea, min_beds: minBedrooms,
+            min_baths: minBathrooms
+        };
+        try {
+            const response = await fetch('/save_search', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name: name, filters: currentFilters, enable_alert: enableAlert, frequency: 'daily' })
+            });
+            const resData = await response.json();
+            if (resData.status === 'success') {
+                alert('Search saved successfully! You can view it in your profile.');
+            } else { alert('Error: ' + resData.message); }
+        } catch (error) { console.error('Error saving search:', error); alert('An error occurred.'); }
+    }
+
+    async function toggleSave(propertyId, btn) {
+        try {
+            const response = await fetch(`/toggle_save/${propertyId}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }});
+            const data = await response.json();
+            if (data.status === 'success') {
+                const icon = btn.querySelector('i');
+                if (data.action === 'added') {
+                    btn.classList.add('text-rose-500'); btn.classList.remove('text-white');
+                    icon.classList.add('fill-current');
+                } else {
+                    btn.classList.remove('text-rose-500'); btn.classList.add('text-white');
+                    icon.classList.remove('fill-current');
+                }
+                const p = properties.find(prop => prop.id === propertyId);
+                if (p) p.is_saved = (data.action === 'added');
+            } else if (response.status === 401) {
+                window.location.href = '/login';
+            }
+        } catch (error) {}
+    }
 </script>
 {% endblock %}
